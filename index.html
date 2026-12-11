@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Finance Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #222; }
+  header { background: #1f3a5f; color: #fff; padding: 16px 24px; }
+  main { max-width: 900px; margin: 0 auto; padding: 16px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card, section { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .card h3 { margin: 0 0 6px; font-size: 14px; color: #666; }
+  .card p { margin: 0; font-size: 24px; font-weight: 600; }
+  .income { color: #1a8a4a; } .expense { color: #c0392b; }
+  section { margin-bottom: 16px; }
+  form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  input, select, button { padding: 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 6px; }
+  button { background: #1f3a5f; color: #fff; border: none; cursor: pointer; }
+  button.secondary { background: #6b7a8f; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; font-size: 14px; }
+  .del { background: #c0392b; padding: 4px 8px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<header><h1>My Finance Tracker</h1></header>
+<main>
+  <div class="row">
+    <label>Month: <input type="month" id="monthFilter"></label>
+    <button class="secondary" id="exportBtn">Export backup</button>
+    <label class="secondary" style="padding:10px;background:#6b7a8f;color:#fff;border-radius:6px;cursor:pointer;">
+      Import backup <input type="file" id="importFile" accept=".json" hidden>
+    </label>
+  </div>
+
+  <div class="cards">
+    <div class="card"><h3>Income</h3><p class="income" id="totalIncome">0</p></div>
+    <div class="card"><h3>Expenses</h3><p class="expense" id="totalExpense">0</p></div>
+    <div class="card"><h3>Balance</h3><p id="balance">0</p></div>
+  </div>
+
+  <section>
+    <h2>Add transaction</h2>
+    <form id="txForm">
+      <input type="date" id="date" required>
+      <input type="text" id="desc" placeholder="Description" required>
+      <input type="number" id="amount" placeholder="Amount" step="0.01" min="0" required>
+      <select id="type">
+        <option value="expense">Expense</option>
+        <option value="income">Income</option>
+      </select>
+      <select id="category">
+        <option>Food</option><option>Transport</option><option>Rent</option>
+        <option>Shopping</option><option>Bills</option><option>Education</option>
+        <option>Salary</option><option>Other</option>
+      </select>
+      <button type="submit">Add</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Spending by category</h2>
+    <canvas id="chart" height="120"></canvas>
+  </section>
+
+  <section>
+    <h2>Transactions</h2>
+    <table>
+      <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th></th></tr></thead>
+      <tbody id="txBody"></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+const KEY = 'finance-tracker-data';
+let txs = JSON.parse(localStorage.getItem(KEY) || '[]');
+let chart;
+
+const $ = id => document.getElementById(id);
+const fmt = n => '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+
+$('date').valueAsDate = new Date();
+$('monthFilter').value = new Date().toISOString().slice(0, 7);
+
+function save() { localStorage.setItem(KEY, JSON.stringify(txs)); }
+
+function render() {
+  const month = $('monthFilter').value;
+  const list = txs
+    .filter(t => !month || t.date.startsWith(month))
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  let inc = 0, exp = 0, byCat = {};
+  $('txBody').innerHTML = '';
+  list.forEach(t => {
+    if (t.type === 'income') inc += t.amount;
+    else { exp += t.amount; byCat[t.category] = (byCat[t.category] || 0) + t.amount; }
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${t.date}</td><td>${t.desc.replace(/</g, '&lt;')}</td><td>${t.category}</td>
+      <td class="${t.type}">${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</td>
+      <td><button class="del" data-id="${t.id}">X</button></td>`;
+    $('txBody').appendChild(tr);
+  });
+
+  $('totalIncome').textContent = fmt(inc);
+  $('totalExpense').textContent = fmt(exp);
+  $('balance').textContent = fmt(inc - exp);
+
+  if (chart) chart.destroy();
+  chart = new Chart($('chart'), {
+    type: 'doughnut',
+    data: { labels: Object.keys(byCat), datasets: [{ data: Object.values(byCat) }] }
+  });
+}
+
+$('txForm').addEventListener('submit', e => {
+  e.preventDefault();
+  txs.push({
+    id: Date.now(),
+    date: $('date').value,
+    desc: $('desc').value,
+    amount: parseFloat($('amount').value),
+    type: $('type').value,
+    category: $('category').value
+  });
+  save();
+  $('desc').value = ''; $('amount').value = '';
+  render();
+});
+
+$('txBody').addEventListener('click', e => {
+  if (e.target.classList.contains('del')) {
+    txs = txs.filter(t => t.id !== Number(e.target.dataset.id));
+    save(); render();
+  }
+});
+
+$('monthFilter').addEventListener('change', render);
+
+$('exportBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(txs, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'finance-backup.json';
+  a.click();
+});
+
+$('importFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try { txs = JSON.parse(reader.result); save(); render(); }
+    catch { alert('That file could not be read.'); }
+  };
+  reader.readAsText(file);
+});
+
+render();
+</script>
+</body>
+</html>
