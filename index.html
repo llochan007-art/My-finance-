@@ -3,160 +3,399 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Finance Tracker</title>
+<title>Finance Dashboard Pro</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
+  :root {
+    --bg: #0b1020; --glass: rgba(255,255,255,.06); --border: rgba(255,255,255,.12);
+    --text: #e8ecf5; --muted: #8b95b0; --green: #2ee59d; --red: #ff5c7a; --blue: #5b8cff; --gold: #ffc857;
+  }
   * { box-sizing: border-box; }
-  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #222; }
-  header { background: #1f3a5f; color: #fff; padding: 16px 24px; }
-  main { max-width: 900px; margin: 0 auto; padding: 16px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .card, section { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
-  .card h3 { margin: 0 0 6px; font-size: 14px; color: #666; }
-  .card p { margin: 0; font-size: 24px; font-weight: 600; }
-  .income { color: #1a8a4a; } .expense { color: #c0392b; }
-  section { margin-bottom: 16px; }
-  form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-  input, select, button { padding: 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 6px; }
-  button { background: #1f3a5f; color: #fff; border: none; cursor: pointer; }
-  button.secondary { background: #6b7a8f; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, sans-serif; color: var(--text);
+    background: radial-gradient(circle at 15% 10%, #1b2a5c 0%, transparent 40%),
+                radial-gradient(circle at 85% 90%, #3a1b5c 0%, transparent 40%), var(--bg);
+    min-height: 100vh;
+  }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; flex-wrap: wrap; gap: 10px; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: .5px; }
+  header h1 span { color: var(--blue); }
+  nav { display: flex; gap: 6px; padding: 0 24px; flex-wrap: wrap; }
+  nav button { background: var(--glass); border: 1px solid var(--border); color: var(--muted); padding: 10px 18px; border-radius: 999px; cursor: pointer; font-size: 14px; transition: .2s; }
+  nav button.active, nav button:hover { color: #fff; background: rgba(91,140,255,.25); border-color: var(--blue); }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px 24px 60px; }
+  .tab { display: none; animation: fade .3s ease; }
+  .tab.show { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .card { background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(12px); border-radius: 16px; padding: 18px; }
+  .card h3 { margin: 0 0 8px; font-size: 13px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .card .big { font-size: 26px; font-weight: 700; }
+  .pos { color: var(--green); } .neg { color: var(--red); }
+  h2 { font-size: 17px; margin: 0 0 14px; }
+  form { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  input, select { background: rgba(0,0,0,.3); border: 1px solid var(--border); color: var(--text); padding: 11px; border-radius: 10px; font-size: 14px; }
+  button.primary { background: linear-gradient(135deg, var(--blue), #8a5bff); color: #fff; border: none; padding: 11px; border-radius: 10px; cursor: pointer; font-weight: 600; }
+  button.ghost { background: var(--glass); border: 1px solid var(--border); color: var(--text); padding: 9px 14px; border-radius: 10px; cursor: pointer; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; font-size: 14px; }
-  .del { background: #c0392b; padding: 4px 8px; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  th { text-align: left; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; padding: 8px; }
+  td { padding: 10px 8px; border-top: 1px solid var(--border); font-size: 14px; }
+  .x { background: none; border: none; color: var(--red); cursor: pointer; font-size: 16px; }
+  .bar { height: 8px; background: rgba(255,255,255,.1); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .bar > div { height: 100%; background: linear-gradient(90deg, var(--green), var(--blue)); transition: width .5s; }
+  .bar > div.over { background: var(--red); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
 </style>
 </head>
 <body>
-<header><h1>My Finance Tracker</h1></header>
+<header>
+  <h1>Finance <span>Dashboard</span> Pro</h1>
+  <div class="row" style="margin:0">
+    <input type="month" id="month">
+    <button class="ghost" id="exportBtn">Export</button>
+    <label class="ghost" style="cursor:pointer">Import<input type="file" id="importFile" accept=".json,.csv" hidden></label>
+  </div>
+</header>
+<nav id="nav">
+  <button class="active" data-tab="overview">Overview</button>
+  <button data-tab="transactions">Transactions</button>
+  <button data-tab="budgets">Budgets</button>
+  <button data-tab="investments">Investments</button>
+</nav>
 <main>
-  <div class="row">
-    <label>Month: <input type="month" id="monthFilter"></label>
-    <button class="secondary" id="exportBtn">Export backup</button>
-    <label class="secondary" style="padding:10px;background:#6b7a8f;color:#fff;border-radius:6px;cursor:pointer;">
-      Import backup <input type="file" id="importFile" accept=".json" hidden>
-    </label>
+ <section id="overview" class="tab show">
+  <div class="grid">
+    <div class="card"><h3>Net worth</h3><div class="big" id="netWorth">0</div></div>
+    <div class="card"><h3>Income</h3><div class="big pos" id="income">0</div></div>
+    <div class="card"><h3>Expenses</h3><div class="big neg" id="expense">0</div></div>
+    <div class="card"><h3>Savings rate</h3><div class="big" id="saveRate">0%</div></div>
+    <div class="card"><h3>Investments</h3><div class="big" id="invValue">0</div></div>
+    <div class="card"><h3>Investment P/L</h3><div class="big" id="invPL">0</div></div>
   </div>
-
-  <div class="cards">
-    <div class="card"><h3>Income</h3><p class="income" id="totalIncome">0</p></div>
-    <div class="card"><h3>Expenses</h3><p class="expense" id="totalExpense">0</p></div>
-    <div class="card"><h3>Balance</h3><p id="balance">0</p></div>
+  <div class="two">
+    <div class="card"><h2>Spending by category</h2><canvas id="catChart"></canvas></div>
+    <div class="card"><h2>Last 6 months</h2><canvas id="trendChart"></canvas></div>
   </div>
+</section>
 
-  <section>
+<section id="transactions" class="tab">
+  <div class="card" style="margin-bottom:14px">
     <h2>Add transaction</h2>
     <form id="txForm">
-      <input type="date" id="date" required>
-      <input type="text" id="desc" placeholder="Description" required>
-      <input type="number" id="amount" placeholder="Amount" step="0.01" min="0" required>
-      <select id="type">
-        <option value="expense">Expense</option>
-        <option value="income">Income</option>
-      </select>
-      <select id="category">
-        <option>Food</option><option>Transport</option><option>Rent</option>
-        <option>Shopping</option><option>Bills</option><option>Education</option>
-        <option>Salary</option><option>Other</option>
-      </select>
-      <button type="submit">Add</button>
+      <input type="date" id="txDate" required>
+      <input type="text" id="txDesc" placeholder="Description" required>
+      <input type="number" id="txAmount" placeholder="Amount" step="0.01" min="0" required>
+      <select id="txType"><option value="expense">Expense</option><option value="income">Income</option></select>
+      <select id="txCat"></select>
+      <button class="primary" type="submit">Add</button>
     </form>
-  </section>
+  </div>
+  <div class="card">
+    <h2>Transactions this month</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th></th></tr></thead>
+        <tbody id="txBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
 
-  <section>
-    <h2>Spending by category</h2>
-    <canvas id="chart" height="120"></canvas>
-  </section>
+<section id="budgets" class="tab">
+  <div class="card" style="margin-bottom:14px">
+    <h2>Set a monthly budget</h2>
+    <form id="budgetForm">
+      <select id="bCat"></select>
+      <input type="number" id="bLimit" placeholder="Monthly limit" min="1" step="1" required>
+      <button class="primary" type="submit">Save budget</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Budget progress</h2>
+    <div id="budgetList"></div>
+  </div>
+</section>
 
-  <section>
-    <h2>Transactions</h2>
-    <table>
-      <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th></th></tr></thead>
-      <tbody id="txBody"></tbody>
-    </table>
-  </section>
+<section id="investments" class="tab">
+  <div class="card" style="margin-bottom:14px">
+    <h2>Add investment</h2>
+    <form id="invForm">
+      <input type="text" id="iName" placeholder="Name (e.g. Nifty 50 fund)" required>
+      <select id="iType"><option>Stock</option><option>Mutual fund</option><option>Crypto</option><option>Gold</option><option>Other</option></select>
+      <input type="number" id="iQty" placeholder="Quantity" step="any" min="0" required>
+      <input type="number" id="iBuy" placeholder="Buy price" step="any" min="0" required>
+      <input type="number" id="iNow" placeholder="Current price" step="any" min="0" required>
+      <button class="primary" type="submit">Add</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Holdings</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Name</th><th>Qty</th><th>Buy price</th><th>Current price</th><th>Value</th><th>Profit / loss</th><th></th></tr></thead>
+        <tbody id="invBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h2>Allocation</h2>
+    <div style="max-width:380px;margin:auto"><canvas id="allocChart"></canvas></div>
+  </div>
+</section>
 </main>
-
 <script>
-const KEY = 'finance-tracker-data';
-let txs = JSON.parse(localStorage.getItem(KEY) || '[]');
-let chart;
+const KEY = 'finance-dashboard-pro';
+const CATS = ['Food', 'Transport', 'Rent', 'Shopping', 'Bills', 'Education', 'Health', 'Entertainment', 'Salary', 'Freelance', 'Other'];
+const EXP_CATS = CATS.filter(c => c !== 'Salary' && c !== 'Freelance');
+const COLORS = ['#5b8cff', '#2ee59d', '#ffc857', '#ff5c7a', '#8a5bff', '#33d4ff', '#ff9f43', '#a3e635'];
+
+let db = { tx: [], budgets: {}, inv: [] };
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved) {
+    db = { tx: saved.tx || [], budgets: saved.budgets || {}, inv: saved.inv || [] };
+  } else {
+    // bring over entries from the first, simpler version of the tracker
+    const old = JSON.parse(localStorage.getItem('finance-tracker-data'));
+    if (Array.isArray(old)) db.tx = old;
+  }
+} catch (e) {}
 
 const $ = id => document.getElementById(id);
-const fmt = n => '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const money = n => '\u20b9' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+const uid = () => Date.now() + Math.floor(Math.random() * 1000);
+const ym = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+const ymd = d => ym(d) + '-' + String(d.getDate()).padStart(2, '0');
 
-$('date').valueAsDate = new Date();
-$('monthFilter').value = new Date().toISOString().slice(0, 7);
+$('month').value = ym(new Date());
+$('txDate').value = ymd(new Date());
+$('txCat').innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
+$('bCat').innerHTML = EXP_CATS.map(c => `<option>${c}</option>`).join('');
 
-function save() { localStorage.setItem(KEY, JSON.stringify(txs)); }
+if (typeof Chart !== 'undefined') {
+  Chart.defaults.color = '#8b95b0';
+  Chart.defaults.borderColor = 'rgba(255,255,255,.08)';
+}
+const charts = {};
+function draw(id, config) {
+  if (typeof Chart === 'undefined') return;
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart($(id), config);
+}
 
-function render() {
-  const month = $('monthFilter').value;
-  const list = txs
-    .filter(t => !month || t.date.startsWith(month))
-    .sort((a, b) => b.date.localeCompare(a.date));
+function monthTx() {
+  const m = $('month').value;
+  return db.tx.filter(t => !m || t.date.startsWith(m));
+}
+function sum(list, type) {
+  return list.filter(t => t.type === type).reduce((s, t) => s + t.amount, 0);
+}
+function invTotals() {
+  let invested = 0, value = 0;
+  db.inv.forEach(i => { invested += i.qty * i.buy; value += i.qty * i.now; });
+  return { invested, value, pl: value - invested };
+}
 
-  let inc = 0, exp = 0, byCat = {};
-  $('txBody').innerHTML = '';
-  list.forEach(t => {
-    if (t.type === 'income') inc += t.amount;
-    else { exp += t.amount; byCat[t.category] = (byCat[t.category] || 0) + t.amount; }
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${t.date}</td><td>${t.desc.replace(/</g, '&lt;')}</td><td>${t.category}</td>
-      <td class="${t.type}">${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</td>
-      <td><button class="del" data-id="${t.id}">X</button></td>`;
-    $('txBody').appendChild(tr);
+function renderOverview() {
+  const list = monthTx();
+  const inc = sum(list, 'income'), exp = sum(list, 'expense');
+  const t = invTotals();
+  const cash = sum(db.tx, 'income') - sum(db.tx, 'expense');
+  const rate = inc > 0 ? Math.round((inc - exp) / inc * 100) : 0;
+
+  $('netWorth').textContent = money(cash + t.value);
+  $('income').textContent = money(inc);
+  $('expense').textContent = money(exp);
+  $('saveRate').textContent = rate + '%';
+  $('saveRate').className = 'big ' + (rate >= 0 ? 'pos' : 'neg');
+  $('invValue').textContent = money(t.value);
+  $('invPL').textContent = (t.pl >= 0 ? '+' : '-') + money(Math.abs(t.pl));
+  $('invPL').className = 'big ' + (t.pl >= 0 ? 'pos' : 'neg');
+
+  const byCat = {};
+  list.filter(x => x.type === 'expense').forEach(x => { byCat[x.category] = (byCat[x.category] || 0) + x.amount; });
+  draw('catChart', {
+    type: 'doughnut',
+    data: { labels: Object.keys(byCat), datasets: [{ data: Object.values(byCat), backgroundColor: COLORS, borderWidth: 0 }] },
+    options: { plugins: { legend: { position: 'bottom' } } }
   });
 
-  $('totalIncome').textContent = fmt(inc);
-  $('totalExpense').textContent = fmt(exp);
-  $('balance').textContent = fmt(inc - exp);
-
-  if (chart) chart.destroy();
-  chart = new Chart($('chart'), {
-    type: 'doughnut',
-    data: { labels: Object.keys(byCat), datasets: [{ data: Object.values(byCat) }] }
+  const base = $('month').value ? new Date($('month').value + '-01T00:00:00') : new Date();
+  const months = [];
+  for (let i = 5; i >= 0; i--) months.push(ym(new Date(base.getFullYear(), base.getMonth() - i, 1)));
+  const inM = m => db.tx.filter(x => x.date.startsWith(m));
+  draw('trendChart', {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'Income', data: months.map(m => sum(inM(m), 'income')), backgroundColor: '#2ee59d', borderRadius: 6 },
+        { label: 'Expenses', data: months.map(m => sum(inM(m), 'expense')), backgroundColor: '#ff5c7a', borderRadius: 6 }
+      ]
+    },
+    options: { plugins: { legend: { position: 'bottom' } } }
   });
 }
 
-$('txForm').addEventListener('submit', e => {
-  e.preventDefault();
-  txs.push({
-    id: Date.now(),
-    date: $('date').value,
-    desc: $('desc').value,
-    amount: parseFloat($('amount').value),
-    type: $('type').value,
-    category: $('category').value
+function renderTx() {
+  const list = monthTx().sort((a, b) => b.date.localeCompare(a.date));
+  $('txBody').innerHTML = list.length ? list.map(t =>
+    `<tr><td>${t.date}</td><td>${esc(t.desc)}</td><td>${esc(t.category)}</td>` +
+    `<td class='${t.type === 'income' ? 'pos' : 'neg'}'>${t.type === 'income' ? '+' : '-'}${money(t.amount)}</td>` +
+    `<td><button class='x' data-del='${t.id}'>&times;</button></td></tr>`
+  ).join('') : `<tr><td colspan='5' style='color:var(--muted)'>No transactions this month yet.</td></tr>`;
+}
+
+function renderBudgets() {
+  const spent = {};
+  monthTx().filter(t => t.type === 'expense').forEach(t => { spent[t.category] = (spent[t.category] || 0) + t.amount; });
+  const entries = Object.entries(db.budgets);
+  $('budgetList').innerHTML = entries.length ? entries.map(([cat, limit]) => {
+    const s = spent[cat] || 0, over = s > limit, pct = Math.min(100, s / limit * 100);
+    return `<div style='margin-bottom:16px'><div class='row' style='justify-content:space-between;margin:0'>` +
+      `<strong>${esc(cat)}</strong><span class='${over ? 'neg' : ''}'>${money(s)} of ${money(limit)} ` +
+      `<button class='x' data-bdel='${cat}'>&times;</button></span></div>` +
+      `<div class='bar'><div class='${over ? 'over' : ''}' style='width:${pct}%'></div></div></div>`;
+  }).join('') : `<p style='color:var(--muted)'>No budgets yet. Add one above.</p>`;
+}
+
+function renderInv() {
+  $('invBody').innerHTML = db.inv.length ? db.inv.map(i => {
+    const invested = i.qty * i.buy, value = i.qty * i.now, pl = value - invested;
+    const pct = invested ? pl / invested * 100 : 0;
+    return `<tr><td>${esc(i.name)}<br><small style='color:var(--muted)'>${esc(i.type)}</small></td>` +
+      `<td>${i.qty}</td><td>${money(i.buy)}</td>` +
+      `<td><input type='number' step='any' min='0' value='${i.now}' data-now='${i.id}' style='width:90px;padding:6px'></td>` +
+      `<td>${money(value)}</td>` +
+      `<td class='${pl >= 0 ? 'pos' : 'neg'}'>${pl >= 0 ? '+' : '-'}${money(Math.abs(pl))}<br><small>${pct.toFixed(1)}%</small></td>` +
+      `<td><button class='x' data-idel='${i.id}'>&times;</button></td></tr>`;
+  }).join('') : `<tr><td colspan='7' style='color:var(--muted)'>No investments yet. Add one above.</td></tr>`;
+
+  const byType = {};
+  db.inv.forEach(i => { byType[i.type] = (byType[i.type] || 0) + i.qty * i.now; });
+  draw('allocChart', {
+    type: 'doughnut',
+    data: { labels: Object.keys(byType), datasets: [{ data: Object.values(byType), backgroundColor: COLORS, borderWidth: 0 }] },
+    options: { plugins: { legend: { position: 'bottom' } } }
   });
-  save();
-  $('desc').value = ''; $('amount').value = '';
+}
+
+function render() {
+  const active = document.querySelector('.tab.show').id;
+  if (active === 'overview') renderOverview();
+  if (active === 'transactions') renderTx();
+  if (active === 'budgets') renderBudgets();
+  if (active === 'investments') renderInv();
+}
+
+$('nav').addEventListener('click', e => {
+  const tab = e.target.dataset.tab;
+  if (!tab) return;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b === e.target));
+  document.querySelectorAll('.tab').forEach(s => s.classList.toggle('show', s.id === tab));
   render();
 });
 
+$('month').addEventListener('change', render);
+
+$('txForm').addEventListener('submit', e => {
+  e.preventDefault();
+  db.tx.push({ id: uid(), date: $('txDate').value, desc: $('txDesc').value, amount: parseFloat($('txAmount').value), type: $('txType').value, category: $('txCat').value });
+  save();
+  $('txDesc').value = ''; $('txAmount').value = '';
+  render();
+});
 $('txBody').addEventListener('click', e => {
-  if (e.target.classList.contains('del')) {
-    txs = txs.filter(t => t.id !== Number(e.target.dataset.id));
-    save(); render();
-  }
+  const id = e.target.dataset.del;
+  if (!id) return;
+  db.tx = db.tx.filter(t => String(t.id) !== id);
+  save(); render();
 });
 
-$('monthFilter').addEventListener('change', render);
+$('budgetForm').addEventListener('submit', e => {
+  e.preventDefault();
+  db.budgets[$('bCat').value] = parseFloat($('bLimit').value);
+  save();
+  $('bLimit').value = '';
+  render();
+});
+$('budgetList').addEventListener('click', e => {
+  const cat = e.target.dataset.bdel;
+  if (!cat) return;
+  delete db.budgets[cat];
+  save(); render();
+});
+
+$('invForm').addEventListener('submit', e => {
+  e.preventDefault();
+  db.inv.push({ id: uid(), name: $('iName').value, type: $('iType').value, qty: parseFloat($('iQty').value), buy: parseFloat($('iBuy').value), now: parseFloat($('iNow').value) });
+  save();
+  e.target.reset();
+  render();
+});
+$('invBody').addEventListener('click', e => {
+  const id = e.target.dataset.idel;
+  if (!id) return;
+  db.inv = db.inv.filter(i => String(i.id) !== id);
+  save(); render();
+});
+$('invBody').addEventListener('change', e => {
+  const id = e.target.dataset.now;
+  if (!id) return;
+  const item = db.inv.find(i => String(i.id) === id);
+  if (item) { item.now = parseFloat(e.target.value) || 0; save(); render(); }
+});
 
 $('exportBtn').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(txs, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'finance-backup.json';
   a.click();
 });
 
+function importCsv(text) {
+  const rows = text.trim().split(/\r?\n/).map(r => r.split(',').map(c => c.trim().replace(/^"|"$/g, '')));
+  const head = rows.shift().map(h => h.toLowerCase());
+  const col = name => head.indexOf(name);
+  let added = 0;
+  rows.forEach(r => {
+    const amount = parseFloat(r[col('amount')]);
+    const date = r[col('date')];
+    if (!date || isNaN(amount)) return;
+    db.tx.push({
+      id: uid(), date, desc: r[col('desc')] || 'Imported', amount: Math.abs(amount),
+      type: (r[col('type')] || '').toLowerCase() === 'income' ? 'income' : 'expense',
+      category: r[col('category')] || 'Other'
+    });
+    added++;
+  });
+  alert(added + ' transactions imported.');
+}
+
 $('importFile').addEventListener('change', e => {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
-    try { txs = JSON.parse(reader.result); save(); render(); }
-    catch { alert('That file could not be read.'); }
+    try {
+      if (file.name.toLowerCase().endsWith('.csv')) {
+        importCsv(reader.result);
+      } else {
+        if (!confirm('This replaces all your current data with the backup. Continue?')) return;
+        const data = JSON.parse(reader.result);
+        db = Array.isArray(data)
+          ? { tx: data, budgets: {}, inv: [] }
+          : { tx: data.tx || [], budgets: data.budgets || {}, inv: data.inv || [] };
+      }
+      save(); render();
+    } catch (err) {
+      alert('That file could not be read.');
+    }
+    e.target.value = '';
   };
   reader.readAsText(file);
 });
