@@ -64,7 +64,7 @@
   <button data-tab="investments">Investments</button>
 </nav>
 <main>
- <section id="overview" class="tab show">
+  <section id="overview" class="tab show">
   <div class="grid">
     <div class="card"><h3>Net worth</h3><div class="big" id="netWorth">0</div></div>
     <div class="card"><h3>Income</h3><div class="big pos" id="income">0</div></div>
@@ -143,33 +143,157 @@
     <div style="max-width:380px;margin:auto"><canvas id="allocChart"></canvas></div>
   </div>
 </section>
-</main>
-<script>
-const KEY = 'finance-dashboard-pro';
+</main><script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+// Your Firebase settings
+const firebaseConfig = {
+  apiKey: 'AIzaSyBah1BRqBSiFps1qTI6aiSifflnvfN7UMc',
+  authDomain: 'my-finance-a73ea.firebaseapp.com',
+  projectId: 'my-finance-a73ea',
+  storageBucket: 'my-finance-a73ea.firebasestorage.app',
+  messagingSenderId: '2538412107',
+  appId: '1:2538412107:web:061f0d8817888cb191d5ce'
+};
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const fs = getFirestore(fbApp);
+
 const CATS = ['Food', 'Transport', 'Rent', 'Shopping', 'Bills', 'Education', 'Health', 'Entertainment', 'Salary', 'Freelance', 'Other'];
 const EXP_CATS = CATS.filter(c => c !== 'Salary' && c !== 'Freelance');
 const COLORS = ['#5b8cff', '#2ee59d', '#ffc857', '#ff5c7a', '#8a5bff', '#33d4ff', '#ff9f43', '#a3e635'];
 
 let db = { tx: [], budgets: {}, inv: [] };
-try {
-  const saved = JSON.parse(localStorage.getItem(KEY));
-  if (saved) {
-    db = { tx: saved.tx || [], budgets: saved.budgets || {}, inv: saved.inv || [] };
-  } else {
-    // bring over entries from the first, simpler version of the tracker
-    const old = JSON.parse(localStorage.getItem('finance-tracker-data'));
-    if (Array.isArray(old)) db.tx = old;
-  }
-} catch (e) {}
+let uid = null, loaded = false;
 
 const $ = id => document.getElementById(id);
 const money = n => '\u20b9' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-const save = () => localStorage.setItem(KEY, JSON.stringify(db));
-const uid = () => Date.now() + Math.floor(Math.random() * 1000);
+const uidn = () => Date.now() + Math.floor(Math.random() * 1000);
 const ym = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 const ymd = d => ym(d) + '-' + String(d.getDate()).padStart(2, '0');
 
+// Saves to the cloud, only after the data has loaded safely
+function save() {
+  if (!uid || !loaded) return;
+  setDoc(doc(fs, 'users', uid), db).catch(() => alert('Could not save your changes. Check your internet connection.'));
+}
+
+// Entries saved in this browser by the older versions
+function localData() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('finance-dashboard-pro'));
+    if (saved) return { tx: saved.tx || [], budgets: saved.budgets || {}, inv: saved.inv || [] };
+    const old = JSON.parse(localStorage.getItem('finance-tracker-data'));
+    if (Array.isArray(old)) return { tx: old, budgets: {}, inv: [] };
+  } catch (e) {}
+  return null;
+}
+
+// ---------- Login box and logout button ----------
+const css = document.createElement('style');
+css.textContent = `
+  #login { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(11,16,32,.95); z-index: 50; padding: 16px; }
+  #login.show { display: flex; }
+  #login .box { width: 100%; max-width: 380px; }
+  #login input { width: 100%; margin-bottom: 10px; }
+  #login a { color: var(--blue); font-size: 13px; }
+`;
+document.head.appendChild(css);
+
+const overlay = document.createElement('div');
+overlay.id = 'login';
+overlay.innerHTML = `
+  <div class='card box'>
+    <h2 id='loginTitle'>Log in</h2>
+    <input type='email' id='email' placeholder='Email' autocomplete='email'>
+    <input type='password' id='password' placeholder='Password (6 or more characters)' autocomplete='current-password'>
+    <button class='primary' id='loginBtn' style='width:100%;margin-bottom:10px'>Log in</button>
+    <button class='ghost' id='googleBtn' style='width:100%;margin-bottom:12px'>Continue with Google</button>
+    <div class='row' style='justify-content:space-between;margin:0'>
+      <a href='#' id='toggleMode'>New here? Create an account</a>
+      <a href='#' id='forgot'>Forgot password?</a>
+    </div>
+    <p id='loginMsg' style='min-height:20px;color:var(--gold);font-size:13px'></p>
+  </div>`;
+document.body.appendChild(overlay);
+
+const hdr = document.querySelector('header .row');
+hdr.insertAdjacentHTML('afterbegin', `<span id='userEmail' style='color:var(--muted);font-size:13px'></span>`);
+hdr.insertAdjacentHTML('beforeend', `<button class='ghost' id='logoutBtn'>Log out</button>`);
+
+let signup = false;
+const msg = t => { $('loginMsg').textContent = t; };
+const friendly = e => ({
+  'auth/invalid-credential': 'Wrong email or password.',
+  'auth/email-already-in-use': 'That email already has an account. Try logging in.',
+  'auth/weak-password': 'Use a password with at least 6 characters.',
+  'auth/invalid-email': 'That email address does not look right.',
+  'auth/popup-closed-by-user': 'Sign-in was cancelled.',
+  'auth/unauthorized-domain': 'This website address is not allowed yet. Add it under Authentication, Settings, Authorized domains.'
+}[e.code] || 'Something went wrong. Please try again.');
+
+$('toggleMode').addEventListener('click', e => {
+  e.preventDefault();
+  signup = !signup;
+  $('loginTitle').textContent = signup ? 'Create account' : 'Log in';
+  $('loginBtn').textContent = signup ? 'Sign up' : 'Log in';
+  $('toggleMode').textContent = signup ? 'Already have an account? Log in' : 'New here? Create an account';
+  msg('');
+});
+$('loginBtn').addEventListener('click', async () => {
+  const email = $('email').value.trim(), pw = $('password').value;
+  if (!email || !pw) return msg('Enter your email and password.');
+  try {
+    if (signup) await createUserWithEmailAndPassword(auth, email, pw);
+    else await signInWithEmailAndPassword(auth, email, pw);
+    msg('');
+  } catch (e) { msg(friendly(e)); }
+});
+$('googleBtn').addEventListener('click', async () => {
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { msg(friendly(e)); }
+});
+$('forgot').addEventListener('click', async e => {
+  e.preventDefault();
+  const email = $('email').value.trim();
+  if (!email) return msg('Type your email above first.');
+  try { await sendPasswordResetEmail(auth, email); msg('Password reset email sent. Check your inbox.'); }
+  catch (err) { msg(friendly(err)); }
+});
+$('logoutBtn').addEventListener('click', () => signOut(auth));
+
+onAuthStateChanged(auth, async user => {
+  loaded = false;
+  if (!user) {
+    uid = null;
+    db = { tx: [], budgets: {}, inv: [] };
+    $('login').classList.add('show');
+    return;
+  }
+  uid = user.uid;
+  $('userEmail').textContent = user.email || '';
+  $('login').classList.remove('show');
+  try {
+    const snap = await getDoc(doc(fs, 'users', uid));
+    if (snap.exists()) {
+      const d = snap.data();
+      db = { tx: d.tx || [], budgets: d.budgets || {}, inv: d.inv || [] };
+    } else {
+      const local = localData();
+      db = { tx: [], budgets: {}, inv: [] };
+      if (local && (local.tx.length || local.inv.length) && confirm('Copy the entries saved in this browser into your new account?')) db = local;
+      await setDoc(doc(fs, 'users', uid), db);
+    }
+    loaded = true;
+  } catch (e) {
+    alert('Could not load your data. Check your internet connection and the Firestore rules, then refresh.');
+  }
+  render();
+});
+
+// ---------- Dashboard ----------
 $('month').value = ym(new Date());
 $('txDate').value = ymd(new Date());
 $('txCat').innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
@@ -303,7 +427,7 @@ $('month').addEventListener('change', render);
 
 $('txForm').addEventListener('submit', e => {
   e.preventDefault();
-  db.tx.push({ id: uid(), date: $('txDate').value, desc: $('txDesc').value, amount: parseFloat($('txAmount').value), type: $('txType').value, category: $('txCat').value });
+  db.tx.push({ id: uidn(), date: $('txDate').value, desc: $('txDesc').value, amount: parseFloat($('txAmount').value), type: $('txType').value, category: $('txCat').value });
   save();
   $('txDesc').value = ''; $('txAmount').value = '';
   render();
@@ -331,7 +455,7 @@ $('budgetList').addEventListener('click', e => {
 
 $('invForm').addEventListener('submit', e => {
   e.preventDefault();
-  db.inv.push({ id: uid(), name: $('iName').value, type: $('iType').value, qty: parseFloat($('iQty').value), buy: parseFloat($('iBuy').value), now: parseFloat($('iNow').value) });
+  db.inv.push({ id: uidn(), name: $('iName').value, type: $('iType').value, qty: parseFloat($('iQty').value), buy: parseFloat($('iBuy').value), now: parseFloat($('iNow').value) });
   save();
   e.target.reset();
   render();
@@ -367,7 +491,7 @@ function importCsv(text) {
     const date = r[col('date')];
     if (!date || isNaN(amount)) return;
     db.tx.push({
-      id: uid(), date, desc: r[col('desc')] || 'Imported', amount: Math.abs(amount),
+      id: uidn(), date, desc: r[col('desc')] || 'Imported', amount: Math.abs(amount),
       type: (r[col('type')] || '').toLowerCase() === 'income' ? 'income' : 'expense',
       category: r[col('category')] || 'Other'
     });
@@ -385,7 +509,7 @@ $('importFile').addEventListener('change', e => {
       if (file.name.toLowerCase().endsWith('.csv')) {
         importCsv(reader.result);
       } else {
-        if (!confirm('This replaces all your current data with the backup. Continue?')) return;
+        if (!confirm('This replaces all the data in your account with the backup. Continue?')) return;
         const data = JSON.parse(reader.result);
         db = Array.isArray(data)
           ? { tx: data, budgets: {}, inv: [] }
@@ -399,8 +523,6 @@ $('importFile').addEventListener('change', e => {
   };
   reader.readAsText(file);
 });
-
-render();
 </script>
 </body>
 </html>
