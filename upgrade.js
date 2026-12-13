@@ -101,3 +101,63 @@ try {
     requestAnimationFrame(step);
   }).observe(el, { childList: true, characterData: true, subtree: true });
 });
+
+// 4. Tiny easter egg: use the Konami code or tap the title five times.
+const eggSequence = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+let eggProgress = 0;
+let eggBusy = false;
+
+function launchMoneyEgg() {
+  if (eggBusy) return;
+  eggBusy = true;
+
+  let toast = document.getElementById('moneyEggToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'moneyEggToast';
+    toast.textContent = 'Money unlocked. Budget wisely!';
+    document.body.appendChild(toast);
+  }
+  toast.classList.add('show');
+  window.setTimeout(() => toast.classList.remove('show'), 2800);
+
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (let i = 0; i < 42; i++) {
+      const coin = document.createElement('i');
+      coin.className = 'money-coin';
+      coin.style.left = Math.random() * 100 + 'vw';
+      coin.style.setProperty('--egg-drift', (Math.random() * 180 - 90) + 'px');
+      coin.style.setProperty('--egg-spin', (Math.random() * 900 - 450) + 'deg');
+      coin.style.setProperty('--egg-duration', (2 + Math.random() * 2) + 's');
+      coin.style.animationDelay = (Math.random() * .8) + 's';
+      document.body.appendChild(coin);
+      coin.addEventListener('animationend', () => coin.remove());
+    }
+  }
+
+  window.setTimeout(() => { eggBusy = false; }, 3000);
+}
+
+window.addEventListener('keydown', event => {
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  eggProgress = key === eggSequence[eggProgress] ? eggProgress + 1 : (key === eggSequence[0] ? 1 : 0);
+  if (eggProgress === eggSequence.length) {
+    eggProgress = 0;
+    launchMoneyEgg();
+  }
+});
+
+const title = document.querySelector('header h1');
+if (title) {
+  let titleTaps = 0;
+  let titleTapTimer;
+  title.addEventListener('click', () => {
+    titleTaps++;
+    window.clearTimeout(titleTapTimer);
+    titleTapTimer = window.setTimeout(() => { titleTaps = 0; }, 900);
+    if (titleTaps >= 5) {
+      titleTaps = 0;
+      launchMoneyEgg();
+    }
+  });
+}
