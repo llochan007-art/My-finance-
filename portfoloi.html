@@ -1,0 +1,624 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Finance | Portfolio Tracker</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;padding:20px;
+  font-family:Arial,sans-serif;
+  background:#0b1420;color:#f5f7fa
+}
+.container{max-width:1100px;margin:auto}
+header{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:12px;flex-wrap:wrap;
+  margin-bottom:25px
+}
+h1{color:#d9b76e}
+.card,.panel{
+  background:#152437;border:1px solid #304054;
+  border-radius:13px;padding:20px;margin-bottom:18px
+}
+.stats{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:15px
+}
+.card p{color:#aab8c8}
+.card h2{font-size:23px}
+input,button,select{
+  padding:12px;border-radius:7px;font-size:14px
+}
+input,select{
+  width:100%;background:#0c1928;
+  color:white;border:1px solid #40536a;
+  margin:6px 0 14px
+}
+button{
+  cursor:pointer;border:0;
+  background:#d9b76e;color:#101b28;
+  font-weight:bold;margin:4px
+}
+.secondary{background:#30445a;color:white}
+.danger{background:#9b3d45;color:white}
+.form-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:12px
+}
+label{color:#aab8c8;font-size:13px}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{
+  text-align:left;padding:12px;
+  border-bottom:1px solid #304054
+}
+th{color:#d9b76e}
+.table-wrap{overflow-x:auto}
+.green{color:#37d69b}
+.red{color:#ff7777}
+.note{color:#aab8c8;font-size:12px;line-height:1.6}
+.hidden{display:none}
+.status{margin:12px 0;color:#d9b76e}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <h1>MY FINANCE</h1>
+    <p>Personal Investment Portfolio</p>
+  </div>
+  <button class="secondary" onclick="location.href='index.html'">
+    Dashboard
+  </button>
+</header>
+
+<section class="panel" id="loginPanel">
+  <h2>Welcome to My Finance</h2>
+  <p>Login to access your personal portfolio.</p>
+
+  <label>Email</label>
+  <input id="email" type="email" placeholder="Enter your email">
+
+  <label>Password</label>
+  <input id="password" type="password" placeholder="Enter password">
+
+  <button id="loginBtn">Login</button>
+  <button id="registerBtn" class="secondary">Create Account</button>
+
+  <p>Or</p>
+  <button id="googleBtn">Continue with Google</button>
+
+  <p class="note">Each account has its own portfolio.</p>
+  <p id="authMessage" class="status"></p>
+</section>
+
+<div id="portfolioPanel" class="hidden">
+
+  <section class="panel">
+    <h2>My Account</h2>
+    <p id="userEmail"></p>
+    <button id="logoutBtn" class="danger">Sign Out</button>
+  </section>
+
+  <section class="stats">
+    <div class="card">
+      <p>Total Invested</p>
+      <h2 id="invested">₹0.00</h2>
+    </div>
+    <div class="card">
+      <p>Portfolio Value</p>
+      <h2 id="value">₹0.00</h2>
+    </div>
+    <div class="card">
+      <p>Profit / Loss</p>
+      <h2 id="profit">₹0.00</h2>
+    </div>
+    <div class="card">
+      <p>Stocks Held</p>
+      <h2 id="count">0</h2>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Add Investment</h2>
+
+    <form id="transactionForm">
+      <div class="form-grid">
+
+        <div>
+          <label>Transaction Type</label>
+          <select id="type">
+            <option value="BUY">Buy</option>
+            <option value="SELL">Sell</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Company Name</label>
+          <input id="company" required placeholder="Reliance Industries">
+        </div>
+
+        <div>
+          <label>Stock Symbol</label>
+          <input id="symbol" required placeholder="RELIANCE">
+        </div>
+
+        <div>
+          <label>Quantity</label>
+          <input id="quantity" type="number" min="0.000001"
+          step="any" required>
+        </div>
+
+        <div>
+          <label>Transaction Price (₹)</label>
+          <input id="price" type="number" min="0.01"
+          step="any" required>
+        </div>
+
+        <div>
+          <label>Current Price (₹)</label>
+          <input id="currentPrice" type="number" min="0.01"
+          step="any" required>
+        </div>
+
+        <div>
+          <label>Transaction Date</label>
+          <input id="date" type="date" required>
+        </div>
+
+      </div>
+
+      <button type="submit">Save Transaction</button>
+    </form>
+
+    <p class="note">
+      Stock prices are entered manually in this version.
+      Live market integration will be added later.
+    </p>
+    <p id="dataMessage" class="status"></p>
+  </section>
+
+  <section class="panel">
+    <h2>My Holdings</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Symbol</th>
+            <th>Quantity</th>
+            <th>Average Cost</th>
+            <th>Current Price</th>
+            <th>Market Value</th>
+            <th>Profit/Loss</th>
+          </tr>
+        </thead>
+        <tbody id="holdings"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Transaction History</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Company</th>
+            <th>Quantity</th>
+            <th>Price</th>
+            <th>Total</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+</div>
+
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+
+import {
+  getAuth,
+  onAuthStateChanged,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
+  signOut
+}
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  query,
+  orderBy,
+  serverTimestamp
+}
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+// FIREBASE CONFIGURATION
+// Replace these placeholders with your own Firebase config.
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBah1BRqBSiFps1qTI6aiSifflnvfN7UMc",
+  authDomain: "my-finance-a73ea.firebaseapp.com",
+  projectId: "my-finance-a73ea",
+  storageBucket: "my-finance-a73ea.firebasestorage.app",
+  messagingSenderId: "2538412107",
+  appId: "1:2538412107:web:4bbabd752c1948b491d5ce"
+};
+
+// INITIALIZE FIREBASE
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const googleProvider = new GoogleAuthProvider();
+
+let currentUser = null;
+let transactions = [];
+let unsubscribeTransactions = null;
+
+const $ = id => document.getElementById(id);
+
+function message(id,text){
+  $(id).textContent = text;
+}
+
+function money(value){
+  return "₹" + value.toLocaleString("en-IN",{
+    minimumFractionDigits:2,
+    maximumFractionDigits:2
+  });
+}
+
+// EMAIL LOGIN
+
+$("loginBtn").onclick = async () => {
+  try{
+    await signInWithEmailAndPassword(
+      auth,
+      $("email").value.trim(),
+      $("password").value
+    );
+    message("authMessage","Login successful.");
+  }catch(error){
+    message("authMessage",error.message);
+  }
+};
+
+// CREATE ACCOUNT
+
+$("registerBtn").onclick = async () => {
+  try{
+    await createUserWithEmailAndPassword(
+      auth,
+      $("email").value.trim(),
+      $("password").value
+    );
+    message("authMessage","Account created successfully.");
+  }catch(error){
+    message("authMessage",error.message);
+  }
+};
+
+// GOOGLE LOGIN
+
+$("googleBtn").onclick = async () => {
+  try{
+    await signInWithPopup(auth,googleProvider);
+  }catch(error){
+    message("authMessage",error.message);
+  }
+};
+
+// LOGOUT
+
+$("logoutBtn").onclick = async () => {
+  await signOut(auth);
+};
+
+// USER SESSION
+
+onAuthStateChanged(auth,user => {
+
+  if(unsubscribeTransactions){
+    unsubscribeTransactions();
+    unsubscribeTransactions = null;
+  }
+
+  currentUser = user;
+  transactions = [];
+
+  if(user){
+    $("loginPanel").classList.add("hidden");
+    $("portfolioPanel").classList.remove("hidden");
+    $("userEmail").textContent = user.email || "Signed in";
+    render();
+    loadTransactions();
+  }else{
+    $("loginPanel").classList.remove("hidden");
+    $("portfolioPanel").classList.add("hidden");
+    render();
+  }
+});
+
+// USER-SPECIFIC FIRESTORE COLLECTION
+
+function transactionCollection(){
+  return collection(db,"users",currentUser.uid,"transactions");
+}
+
+// LOAD TRANSACTIONS
+
+function loadTransactions(){
+
+  const q = query(
+    transactionCollection(),
+    orderBy("createdAt","asc")
+  );
+
+  unsubscribeTransactions = onSnapshot(q,snapshot => {
+
+    transactions = snapshot.docs.map(item => ({
+      id:item.id,
+      ...item.data()
+    }));
+
+    render();
+    message("dataMessage","Portfolio synchronized.");
+
+  },error => {
+    message("dataMessage","Database error: " + error.message);
+  });
+}
+
+// CALCULATE HOLDINGS
+
+function getHoldings(){
+
+  const holdings = {};
+
+  for(const t of transactions){
+
+    const symbol = String(t.symbol).toUpperCase();
+
+    if(!holdings[symbol]){
+      holdings[symbol] = {
+        company:t.company,
+        symbol,
+        quantity:0,
+        cost:0,
+        currentPrice:Number(t.currentPrice)
+      };
+    }
+
+    const h = holdings[symbol];
+
+    if(t.type === "BUY"){
+      h.quantity += Number(t.quantity);
+      h.cost += Number(t.quantity) * Number(t.price);
+    }else{
+      const averageCost = h.quantity > 0
+        ? h.cost / h.quantity : 0;
+
+      h.quantity -= Number(t.quantity);
+      h.cost -= Number(t.quantity) * averageCost;
+    }
+
+    h.currentPrice = Number(t.currentPrice);
+  }
+
+  return Object.values(holdings)
+    .filter(h => h.quantity > 0.0000001);
+}
+
+// RENDER DASHBOARD
+
+function render(){
+
+  const holdings = getHoldings();
+
+  const invested = holdings.reduce(
+    (sum,h) => sum + h.cost,0
+  );
+
+  const value = holdings.reduce(
+    (sum,h) => sum + h.quantity * h.currentPrice,0
+  );
+
+  const profit = value - invested;
+
+  $("invested").textContent = money(invested);
+  $("value").textContent = money(value);
+  $("profit").textContent = money(profit);
+  $("profit").className = profit >= 0 ? "green" : "red";
+  $("count").textContent = holdings.length;
+
+  $("holdings").replaceChildren();
+
+  holdings.forEach(h => {
+
+    const marketValue = h.quantity * h.currentPrice;
+    const pnl = marketValue - h.cost;
+
+    const tr = document.createElement("tr");
+
+    [
+      h.company,
+      h.symbol,
+      h.quantity,
+      money(h.cost / h.quantity),
+      money(h.currentPrice),
+      money(marketValue),
+      money(pnl)
+    ].forEach((value,index) => {
+
+      const td = document.createElement("td");
+      td.textContent = value;
+
+      if(index === 6){
+        td.className = pnl >= 0 ? "green" : "red";
+      }
+
+      tr.appendChild(td);
+    });
+
+    $("holdings").appendChild(tr);
+  });
+
+  if(!holdings.length){
+    $("holdings").innerHTML =
+      '<tr><td colspan="7">No investments yet.</td></tr>';
+  }
+
+  $("history").replaceChildren();
+
+  transactions.forEach(t => {
+
+    const tr = document.createElement("tr");
+
+    const values = [
+      t.date,
+      t.type,
+      t.company,
+      t.quantity,
+      money(t.price),
+      money(Number(t.quantity) * Number(t.price))
+    ];
+
+    values.forEach((value,index) => {
+
+      const td = document.createElement("td");
+      td.textContent = value;
+
+      if(index === 1){
+        td.className = t.type === "BUY" ? "green" : "red";
+      }
+
+      tr.appendChild(td);
+    });
+
+    const action = document.createElement("td");
+    const button = document.createElement("button");
+
+    button.textContent = "Delete";
+    button.className = "danger";
+    button.onclick = () => removeTransaction(t.id);
+
+    action.appendChild(button);
+    tr.appendChild(action);
+
+    $("history").appendChild(tr);
+  });
+
+  if(!transactions.length){
+    $("history").innerHTML =
+      '<tr><td colspan="7">No transactions yet.</td></tr>';
+  }
+}
+
+// SAVE TRANSACTION
+
+$("transactionForm").onsubmit = async event => {
+
+  event.preventDefault();
+
+  if(!currentUser) return;
+
+  const type = $("type").value;
+  const company = $("company").value.trim();
+  const symbol = $("symbol").value.trim().toUpperCase();
+  const quantity = Number($("quantity").value);
+  const price = Number($("price").value);
+  const currentPrice = Number($("currentPrice").value);
+  const date = $("date").value;
+
+  if(
+    !company || !symbol || !date ||
+    !Number.isFinite(quantity) || quantity <= 0 ||
+    !Number.isFinite(price) || price <= 0 ||
+    !Number.isFinite(currentPrice) || currentPrice <= 0
+  ){
+    message("dataMessage","Enter valid transaction details.");
+    return;
+  }
+
+  const existing = getHoldings().find(
+    h => h.symbol === symbol
+  );
+
+  if(type === "SELL" &&
+    (!existing || quantity > existing.quantity + 0.0000001)
+  ){
+    message("dataMessage","Insufficient shares to sell.");
+    return;
+  }
+
+  try{
+
+    await addDoc(transactionCollection(),{
+      type,
+      company,
+      symbol,
+      quantity,
+      price,
+      currentPrice,
+      date,
+      createdAt:serverTimestamp()
+    });
+
+    $("transactionForm").reset();
+
+    $("date").value = new Date().toLocaleDateString("en-CA");
+
+    message("dataMessage","Transaction saved successfully.");
+
+  }catch(error){
+    message("dataMessage","Save failed: " + error.message);
+  }
+};
+
+// DELETE TRANSACTION
+
+async function removeTransaction(id){
+
+  if(!confirm("Delete this transaction?")) return;
+
+  try{
+    await deleteDoc(
+      doc(db,"users",currentUser.uid,"transactions",id)
+    );
+    message("dataMessage","Transaction deleted.");
+  }catch(error){
+    message("dataMessage","Delete failed: " + error.message);
+  }
+}
+
+$("date").value = new Date().toLocaleDateString("en-CA");
+
+</script>
+</body>
+</html>
