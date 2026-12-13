@@ -1,0 +1,516 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Finance | Portfolio Tracker</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #0b1420;
+  color: #f5f7fa;
+  padding: 24px;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+h1 {
+  color: #d9b76e;
+  font-size: 27px;
+}
+
+.subtitle {
+  color: #91a0b2;
+  margin-top: 7px;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font-weight: bold;
+}
+
+.back {
+  background: #24364a;
+  color: white;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 25px;
+}
+
+.card, .panel {
+  background: #152437;
+  border: 1px solid #283b50;
+  border-radius: 13px;
+  padding: 20px;
+}
+
+.card p {
+  color: #9cabbc;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.card h2 {
+  font-size: 25px;
+}
+
+.green {
+  color: #37d69b;
+}
+
+.red {
+  color: #ff7777;
+}
+
+.panel {
+  margin-bottom: 22px;
+}
+
+.panel h2 {
+  margin-bottom: 18px;
+  font-size: 19px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 13px;
+}
+
+label {
+  display: block;
+  color: #aab8c8;
+  font-size: 13px;
+  margin-bottom: 7px;
+}
+
+input, select {
+  width: 100%;
+  padding: 12px;
+  background: #0c1928;
+  color: white;
+  border: 1px solid #34485d;
+  border-radius: 7px;
+  outline: none;
+}
+
+input:focus, select:focus {
+  border-color: #d9b76e;
+}
+
+.submit {
+  background: #d9b76e;
+  color: #111b27;
+  margin-top: 20px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 650px;
+}
+
+th, td {
+  padding: 14px 12px;
+  text-align: left;
+  border-bottom: 1px solid #304054;
+  font-size: 14px;
+}
+
+th {
+  color: #d9b76e;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.empty {
+  text-align: center;
+  color: #9cabbc;
+  padding: 25px;
+}
+
+.note {
+  color: #9cabbc;
+  font-size: 12px;
+  margin-top: 12px;
+  line-height: 1.6;
+}
+
+.delete {
+  color: #ff7777;
+  background: transparent;
+  padding: 5px;
+}
+
+@media(max-width:600px) {
+  body {
+    padding: 14px;
+  }
+
+  h1 {
+    font-size: 22px;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <h1>MY FINANCE</h1>
+    <p class="subtitle">Personal Investment Portfolio</p>
+  </div>
+  <button class="back" onclick="location.href='index.html'">
+    ← Dashboard
+  </button>
+</header>
+
+<section class="stats">
+  <div class="card">
+    <p>Total Invested</p>
+    <h2 id="invested">₹0.00</h2>
+  </div>
+
+  <div class="card">
+    <p>Current Portfolio Value</p>
+    <h2 id="value">₹0.00</h2>
+  </div>
+
+  <div class="card">
+    <p>Profit / Loss</p>
+    <h2 id="profit">₹0.00</h2>
+  </div>
+
+  <div class="card">
+    <p>Stocks Held</p>
+    <h2 id="count">0</h2>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Add Investment Transaction</h2>
+
+  <form id="transactionForm">
+
+    <div class="form-grid">
+
+      <div>
+        <label>Transaction Type</label>
+        <select id="type" required>
+          <option value="BUY">Buy</option>
+          <option value="SELL">Sell</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Company Name</label>
+        <input id="company" placeholder="e.g. Reliance Industries" required>
+      </div>
+
+      <div>
+        <label>Stock Symbol</label>
+        <input id="symbol" placeholder="e.g. RELIANCE" required>
+      </div>
+
+      <div>
+        <label>Quantity</label>
+        <input id="quantity" type="number" min="0.000001" step="any" required>
+      </div>
+
+      <div>
+        <label>Transaction Price (₹)</label>
+        <input id="price" type="number" min="0.01" step="any" required>
+      </div>
+
+      <div>
+        <label>Current Price (₹)</label>
+        <input id="currentPrice" type="number" min="0.01" step="any" required>
+      </div>
+
+      <div>
+        <label>Transaction Date</label>
+        <input id="date" type="date" required>
+      </div>
+
+    </div>
+
+    <button class="submit" type="submit">
+      Save Transaction
+    </button>
+
+  </form>
+
+  <p class="note">
+    Enter current prices manually. Live stock prices will be integrated
+    in a future version.
+  </p>
+</section>
+
+<section class="panel">
+  <h2>My Holdings</h2>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Company</th>
+          <th>Symbol</th>
+          <th>Quantity</th>
+          <th>Avg. Cost</th>
+          <th>Current Price</th>
+          <th>Market Value</th>
+          <th>Profit / Loss</th>
+        </tr>
+      </thead>
+      <tbody id="holdings">
+        <tr><td colspan="7" class="empty">No investments yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Transaction History</h2>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Type</th>
+          <th>Company</th>
+          <th>Quantity</th>
+          <th>Price</th>
+          <th>Total</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="history">
+        <tr><td colspan="7" class="empty">No transactions yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<p class="note">
+  My Finance Portfolio Tracker | Version 1.0 |
+  Manual data entry only. Values are estimates, not live market quotes.
+</p>
+
+</div>
+
+<script>
+const STORAGE_KEY = "myFinancePortfolioV1";
+
+let transactions = [];
+
+try {
+  transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  if (!Array.isArray(transactions)) transactions = [];
+} catch {
+  transactions = [];
+}
+
+const money = value =>
+  "₹" + value.toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+}
+
+function getHoldings() {
+  const holdings = {};
+
+  transactions.forEach(t => {
+    const key = t.symbol.toUpperCase();
+
+    if (!holdings[key]) {
+      holdings[key] = {
+        company: t.company,
+        symbol: key,
+        quantity: 0,
+        cost: 0,
+        currentPrice: t.currentPrice
+      };
+    }
+
+    const h = holdings[key];
+
+    if (t.type === "BUY") {
+      h.quantity += t.quantity;
+      h.cost += t.quantity * t.price;
+    } else {
+      const averageCost = h.quantity > 0
+        ? h.cost / h.quantity
+        : 0;
+
+      h.quantity -= t.quantity;
+      h.cost -= t.quantity * averageCost;
+    }
+
+    h.currentPrice = t.currentPrice;
+  });
+
+  return Object.values(holdings).filter(h => h.quantity > 0.0000001);
+}
+
+function render() {
+  const holdings = getHoldings();
+
+  const invested = holdings.reduce((sum, h) => sum + h.cost, 0);
+
+  const value = holdings.reduce(
+    (sum, h) => sum + h.quantity * h.currentPrice, 0
+  );
+
+  const profit = value - invested;
+
+  document.getElementById("invested").textContent = money(invested);
+  document.getElementById("value").textContent = money(value);
+
+  const profitElement = document.getElementById("profit");
+  profitElement.textContent = money(profit);
+  profitElement.className = profit >= 0 ? "green" : "red";
+
+  document.getElementById("count").textContent = holdings.length;
+
+  document.getElementById("holdings").innerHTML =
+    holdings.length ? holdings.map(h => {
+      const average = h.cost / h.quantity;
+      const marketValue = h.quantity * h.currentPrice;
+      const pnl = marketValue - h.cost;
+
+      return `
+        <tr>
+          <td>${escapeHTML(h.company)}</td>
+          <td>${escapeHTML(h.symbol)}</td>
+          <td>${h.quantity}</td>
+          <td>${money(average)}</td>
+          <td>${money(h.currentPrice)}</td>
+          <td>${money(marketValue)}</td>
+          <td class="${pnl >= 0 ? "green" : "red"}">${money(pnl)}</td>
+        </tr>
+      `;
+    }).join("") :
+    '<tr><td colspan="7" class="empty">No investments yet.</td></tr>';
+
+  document.getElementById("history").innerHTML =
+    transactions.length ? transactions.map((t, i) => `
+      <tr>
+        <td>${escapeHTML(t.date)}</td>
+        <td class="${t.type === "BUY" ? "green" : "red"}">${t.type}</td>
+        <td>${escapeHTML(t.company)}</td>
+        <td>${t.quantity}</td>
+        <td>${money(t.price)}</td>
+        <td>${money(t.quantity * t.price)}</td>
+        <td><button class="delete" onclick="deleteTransaction(${i})">Delete</button></td>
+      </tr>
+    `).join("") :
+    '<tr><td colspan="7" class="empty">No transactions yet.</td></tr>';
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+document.getElementById("transactionForm")
+.addEventListener("submit", function(event) {
+  event.preventDefault();
+
+  const type = document.getElementById("type").value;
+  const company = document.getElementById("company").value.trim();
+  const symbol = document.getElementById("symbol").value.trim().toUpperCase();
+  const quantity = Number(document.getElementById("quantity").value);
+  const price = Number(document.getElementById("price").value);
+  const currentPrice = Number(document.getElementById("currentPrice").value);
+  const date = document.getElementById("date").value;
+
+  if (!company || !symbol || !date ||
+      !Number.isFinite(quantity) || quantity <= 0 ||
+      !Number.isFinite(price) || price <= 0 ||
+      !Number.isFinite(currentPrice) || currentPrice <= 0) {
+    alert("Please enter valid transaction details.");
+    return;
+  }
+
+  const existing = getHoldings().find(h => h.symbol === symbol);
+
+  if (type === "SELL" &&
+      (!existing || quantity > existing.quantity + 0.0000001)) {
+    alert("You cannot sell more shares than you currently hold.");
+    return;
+  }
+
+  transactions.push({
+    type,
+    company,
+    symbol,
+    quantity,
+    price,
+    currentPrice,
+    date
+  });
+
+  save();
+  render();
+  this.reset();
+
+  alert("Transaction saved successfully!");
+});
+
+function deleteTransaction(index) {
+  if (!confirm("Delete this transaction?")) return;
+
+  transactions.splice(index, 1);
+  save();
+  render();
+}
+
+document.getElementById("date").value =
+  new Date().toISOString().slice(0, 10);
+
+render();
+</script>
+
+</body>
+</html>
