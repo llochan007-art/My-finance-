@@ -3,6 +3,7 @@
 <head>
   <link rel="stylesheet" href="upgrade.css?v=2">
 <script type="module" src="upgrade.js"></script>
+  <script type="module" src="goals.js"></script>
   <meta name="google-site-verification" content="a9-wZvbicv9WpPSWcXdosnUEsodLdQeC_PFsiZJJQSI" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -526,6 +527,11 @@ $('importFile').addEventListener('change', e => {
   };
   reader.readAsText(file);
 });
+window.fdp = {
+  ready: () => loaded,
+  data: () => db,
+  addTx: t => { if (!loaded) return false; db.tx.push({ id: uidn(), ...t }); save(); render(); return true; }
+};
 </script>
 </body>
 </html>
