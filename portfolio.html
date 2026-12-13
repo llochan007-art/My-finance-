@@ -7,179 +7,63 @@
 <title>My Finance | Portfolio Tracker</title>
 
 <style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+*{box-sizing:border-box}
+body{
+  margin:0;padding:20px;
+  font-family:Arial,sans-serif;
+  background:#0b1420;color:#f5f7fa
 }
-
-body {
-  font-family: Arial, sans-serif;
-  background: #0b1420;
-  color: #f5f7fa;
-  padding: 24px;
+.container{max-width:1100px;margin:auto}
+header{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:12px;flex-wrap:wrap;
+  margin-bottom:25px
 }
-
-.container {
-  max-width: 1100px;
-  margin: auto;
+h1{color:#d9b76e}
+.card,.panel{
+  background:#152437;border:1px solid #304054;
+  border-radius:13px;padding:20px;margin-bottom:18px
 }
-
-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 15px;
-  margin-bottom: 30px;
+.stats{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:15px
 }
-
-h1 {
-  color: #d9b76e;
-  font-size: 27px;
+.card p{color:#aab8c8}
+.card h2{font-size:23px}
+input,button,select{
+  padding:12px;border-radius:7px;font-size:14px
 }
-
-.subtitle {
-  color: #91a0b2;
-  margin-top: 7px;
+input,select{
+  width:100%;background:#0c1928;
+  color:white;border:1px solid #40536a;
+  margin:6px 0 14px
 }
-
-button {
-  cursor: pointer;
-  border: none;
-  border-radius: 8px;
-  padding: 12px 18px;
-  font-weight: bold;
+button{
+  cursor:pointer;border:0;
+  background:#d9b76e;color:#101b28;
+  font-weight:bold;margin:4px
 }
-
-.back {
-  background: #24364a;
-  color: white;
+.secondary{background:#30445a;color:white}
+.danger{background:#9b3d45;color:white}
+.form-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:12px
 }
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
-  margin-bottom: 25px;
+label{color:#aab8c8;font-size:13px}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{
+  text-align:left;padding:12px;
+  border-bottom:1px solid #304054
 }
-
-.card, .panel {
-  background: #152437;
-  border: 1px solid #283b50;
-  border-radius: 13px;
-  padding: 20px;
-}
-
-.card p {
-  color: #9cabbc;
-  font-size: 14px;
-  margin-bottom: 12px;
-}
-
-.card h2 {
-  font-size: 25px;
-}
-
-.green {
-  color: #37d69b;
-}
-
-.red {
-  color: #ff7777;
-}
-
-.panel {
-  margin-bottom: 22px;
-}
-
-.panel h2 {
-  margin-bottom: 18px;
-  font-size: 19px;
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 13px;
-}
-
-label {
-  display: block;
-  color: #aab8c8;
-  font-size: 13px;
-  margin-bottom: 7px;
-}
-
-input, select {
-  width: 100%;
-  padding: 12px;
-  background: #0c1928;
-  color: white;
-  border: 1px solid #34485d;
-  border-radius: 7px;
-  outline: none;
-}
-
-input:focus, select:focus {
-  border-color: #d9b76e;
-}
-
-.submit {
-  background: #d9b76e;
-  color: #111b27;
-  margin-top: 20px;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  min-width: 650px;
-}
-
-th, td {
-  padding: 14px 12px;
-  text-align: left;
-  border-bottom: 1px solid #304054;
-  font-size: 14px;
-}
-
-th {
-  color: #d9b76e;
-}
-
-.table-wrap {
-  overflow-x: auto;
-}
-
-.empty {
-  text-align: center;
-  color: #9cabbc;
-  padding: 25px;
-}
-
-.note {
-  color: #9cabbc;
-  font-size: 12px;
-  margin-top: 12px;
-  line-height: 1.6;
-}
-
-.delete {
-  color: #ff7777;
-  background: transparent;
-  padding: 5px;
-}
-
-@media(max-width:600px) {
-  body {
-    padding: 14px;
-  }
-
-  h1 {
-    font-size: 22px;
-  }
-}
+th{color:#d9b76e}
+.table-wrap{overflow-x:auto}
+.green{color:#37d69b}
+.red{color:#ff7777}
+.note{color:#aab8c8;font-size:12px;line-height:1.6}
+.hidden{display:none}
+.status{margin:12px 0;color:#d9b76e}
 </style>
 </head>
 
@@ -189,328 +73,552 @@ th {
 <header>
   <div>
     <h1>MY FINANCE</h1>
-    <p class="subtitle">Personal Investment Portfolio</p>
+    <p>Personal Investment Portfolio</p>
   </div>
-  <button class="back" onclick="location.href='index.html'">
-    ← Dashboard
+  <button class="secondary" onclick="location.href='index.html'">
+    Dashboard
   </button>
 </header>
 
-<section class="stats">
-  <div class="card">
-    <p>Total Invested</p>
-    <h2 id="invested">₹0.00</h2>
-  </div>
+<section class="panel" id="loginPanel">
+  <h2>Welcome to My Finance</h2>
+  <p>Login to access your personal portfolio.</p>
 
-  <div class="card">
-    <p>Current Portfolio Value</p>
-    <h2 id="value">₹0.00</h2>
-  </div>
+  <label>Email</label>
+  <input id="email" type="email" placeholder="Enter your email">
 
-  <div class="card">
-    <p>Profit / Loss</p>
-    <h2 id="profit">₹0.00</h2>
-  </div>
+  <label>Password</label>
+  <input id="password" type="password" placeholder="Enter password">
 
-  <div class="card">
-    <p>Stocks Held</p>
-    <h2 id="count">0</h2>
-  </div>
+  <button id="loginBtn">Login</button>
+  <button id="registerBtn" class="secondary">Create Account</button>
+
+  <p>Or</p>
+  <button id="googleBtn">Continue with Google</button>
+
+  <p class="note">Each account has its own portfolio.</p>
+  <p id="authMessage" class="status"></p>
 </section>
 
-<section class="panel">
-  <h2>Add Investment Transaction</h2>
+<div id="portfolioPanel" class="hidden">
 
-  <form id="transactionForm">
+  <section class="panel">
+    <h2>My Account</h2>
+    <p id="userEmail"></p>
+    <button id="logoutBtn" class="danger">Sign Out</button>
+  </section>
 
-    <div class="form-grid">
-
-      <div>
-        <label>Transaction Type</label>
-        <select id="type" required>
-          <option value="BUY">Buy</option>
-          <option value="SELL">Sell</option>
-        </select>
-      </div>
-
-      <div>
-        <label>Company Name</label>
-        <input id="company" placeholder="e.g. Reliance Industries" required>
-      </div>
-
-      <div>
-        <label>Stock Symbol</label>
-        <input id="symbol" placeholder="e.g. RELIANCE" required>
-      </div>
-
-      <div>
-        <label>Quantity</label>
-        <input id="quantity" type="number" min="0.000001" step="any" required>
-      </div>
-
-      <div>
-        <label>Transaction Price (₹)</label>
-        <input id="price" type="number" min="0.01" step="any" required>
-      </div>
-
-      <div>
-        <label>Current Price (₹)</label>
-        <input id="currentPrice" type="number" min="0.01" step="any" required>
-      </div>
-
-      <div>
-        <label>Transaction Date</label>
-        <input id="date" type="date" required>
-      </div>
-
+  <section class="stats">
+    <div class="card">
+      <p>Total Invested</p>
+      <h2 id="invested">₹0.00</h2>
     </div>
+    <div class="card">
+      <p>Portfolio Value</p>
+      <h2 id="value">₹0.00</h2>
+    </div>
+    <div class="card">
+      <p>Profit / Loss</p>
+      <h2 id="profit">₹0.00</h2>
+    </div>
+    <div class="card">
+      <p>Stocks Held</p>
+      <h2 id="count">0</h2>
+    </div>
+  </section>
 
-    <button class="submit" type="submit">
-      Save Transaction
-    </button>
+  <section class="panel">
+    <h2>Add Investment</h2>
 
-  </form>
+    <form id="transactionForm">
+      <div class="form-grid">
 
-  <p class="note">
-    Enter current prices manually. Live stock prices will be integrated
-    in a future version.
-  </p>
-</section>
+        <div>
+          <label>Transaction Type</label>
+          <select id="type">
+            <option value="BUY">Buy</option>
+            <option value="SELL">Sell</option>
+          </select>
+        </div>
 
-<section class="panel">
-  <h2>My Holdings</h2>
+        <div>
+          <label>Company Name</label>
+          <input id="company" required placeholder="Reliance Industries">
+        </div>
 
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Company</th>
-          <th>Symbol</th>
-          <th>Quantity</th>
-          <th>Avg. Cost</th>
-          <th>Current Price</th>
-          <th>Market Value</th>
-          <th>Profit / Loss</th>
-        </tr>
-      </thead>
-      <tbody id="holdings">
-        <tr><td colspan="7" class="empty">No investments yet.</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
+        <div>
+          <label>Stock Symbol</label>
+          <input id="symbol" required placeholder="RELIANCE">
+        </div>
 
-<section class="panel">
-  <h2>Transaction History</h2>
+        <div>
+          <label>Quantity</label>
+          <input id="quantity" type="number" min="0.000001"
+          step="any" required>
+        </div>
 
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Type</th>
-          <th>Company</th>
-          <th>Quantity</th>
-          <th>Price</th>
-          <th>Total</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody id="history">
-        <tr><td colspan="7" class="empty">No transactions yet.</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
+        <div>
+          <label>Transaction Price (₹)</label>
+          <input id="price" type="number" min="0.01"
+          step="any" required>
+        </div>
 
-<p class="note">
-  My Finance Portfolio Tracker | Version 1.0 |
-  Manual data entry only. Values are estimates, not live market quotes.
-</p>
+        <div>
+          <label>Current Price (₹)</label>
+          <input id="currentPrice" type="number" min="0.01"
+          step="any" required>
+        </div>
+
+        <div>
+          <label>Transaction Date</label>
+          <input id="date" type="date" required>
+        </div>
+
+      </div>
+
+      <button type="submit">Save Transaction</button>
+    </form>
+
+    <p class="note">
+      Stock prices are entered manually in this version.
+      Live market integration will be added later.
+    </p>
+    <p id="dataMessage" class="status"></p>
+  </section>
+
+  <section class="panel">
+    <h2>My Holdings</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Symbol</th>
+            <th>Quantity</th>
+            <th>Average Cost</th>
+            <th>Current Price</th>
+            <th>Market Value</th>
+            <th>Profit/Loss</th>
+          </tr>
+        </thead>
+        <tbody id="holdings"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Transaction History</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Company</th>
+            <th>Quantity</th>
+            <th>Price</th>
+            <th>Total</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+  </section>
 
 </div>
+</div>
 
-<script>
-const STORAGE_KEY = "myFinancePortfolioV1";
+<script type="module">
 
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+
+import {
+  getAuth,
+  onAuthStateChanged,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
+  signOut
+}
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  query,
+  orderBy,
+  serverTimestamp
+}
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+// FIREBASE CONFIGURATION
+// Replace these placeholders with your own Firebase config.
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBah1BRqBSiFps1qTI6aiSifflnvfN7UMc",
+  authDomain: "my-finance-a73ea.firebaseapp.com",
+  projectId: "my-finance-a73ea",
+  storageBucket: "my-finance-a73ea.firebasestorage.app",
+  messagingSenderId: "2538412107",
+  appId: "1:2538412107:web:4bbabd752c1948b491d5ce"
+};
+
+// INITIALIZE FIREBASE
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const googleProvider = new GoogleAuthProvider();
+
+let currentUser = null;
 let transactions = [];
+let unsubscribeTransactions = null;
 
-try {
-  transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-  if (!Array.isArray(transactions)) transactions = [];
-} catch {
-  transactions = [];
+const $ = id => document.getElementById(id);
+
+function message(id,text){
+  $(id).textContent = text;
 }
 
-const money = value =>
-  "₹" + value.toLocaleString("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
+function money(value){
+  return "₹" + value.toLocaleString("en-IN",{
+    minimumFractionDigits:2,
+    maximumFractionDigits:2
   });
-
-function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
 }
 
-function getHoldings() {
+// EMAIL LOGIN
+
+$("loginBtn").onclick = async () => {
+  try{
+    await signInWithEmailAndPassword(
+      auth,
+      $("email").value.trim(),
+      $("password").value
+    );
+    message("authMessage","Login successful.");
+  }catch(error){
+    message("authMessage",error.message);
+  }
+};
+
+// CREATE ACCOUNT
+
+$("registerBtn").onclick = async () => {
+  try{
+    await createUserWithEmailAndPassword(
+      auth,
+      $("email").value.trim(),
+      $("password").value
+    );
+    message("authMessage","Account created successfully.");
+  }catch(error){
+    message("authMessage",error.message);
+  }
+};
+
+// GOOGLE LOGIN
+
+$("googleBtn").onclick = async () => {
+  try{
+    await signInWithPopup(auth,googleProvider);
+  }catch(error){
+    message("authMessage",error.message);
+  }
+};
+
+// LOGOUT
+
+$("logoutBtn").onclick = async () => {
+  await signOut(auth);
+};
+
+// USER SESSION
+
+onAuthStateChanged(auth,user => {
+
+  if(unsubscribeTransactions){
+    unsubscribeTransactions();
+    unsubscribeTransactions = null;
+  }
+
+  currentUser = user;
+  transactions = [];
+
+  if(user){
+    $("loginPanel").classList.add("hidden");
+    $("portfolioPanel").classList.remove("hidden");
+    $("userEmail").textContent = user.email || "Signed in";
+    render();
+    loadTransactions();
+  }else{
+    $("loginPanel").classList.remove("hidden");
+    $("portfolioPanel").classList.add("hidden");
+    render();
+  }
+});
+
+// USER-SPECIFIC FIRESTORE COLLECTION
+
+function transactionCollection(){
+  return collection(db,"users",currentUser.uid,"transactions");
+}
+
+// LOAD TRANSACTIONS
+
+function loadTransactions(){
+
+  const q = query(
+    transactionCollection(),
+    orderBy("createdAt","asc")
+  );
+
+  unsubscribeTransactions = onSnapshot(q,snapshot => {
+
+    transactions = snapshot.docs.map(item => ({
+      id:item.id,
+      ...item.data()
+    }));
+
+    render();
+    message("dataMessage","Portfolio synchronized.");
+
+  },error => {
+    message("dataMessage","Database error: " + error.message);
+  });
+}
+
+// CALCULATE HOLDINGS
+
+function getHoldings(){
+
   const holdings = {};
 
-  transactions.forEach(t => {
-    const key = t.symbol.toUpperCase();
+  for(const t of transactions){
 
-    if (!holdings[key]) {
-      holdings[key] = {
-        company: t.company,
-        symbol: key,
-        quantity: 0,
-        cost: 0,
-        currentPrice: t.currentPrice
+    const symbol = String(t.symbol).toUpperCase();
+
+    if(!holdings[symbol]){
+      holdings[symbol] = {
+        company:t.company,
+        symbol,
+        quantity:0,
+        cost:0,
+        currentPrice:Number(t.currentPrice)
       };
     }
 
-    const h = holdings[key];
+    const h = holdings[symbol];
 
-    if (t.type === "BUY") {
-      h.quantity += t.quantity;
-      h.cost += t.quantity * t.price;
-    } else {
+    if(t.type === "BUY"){
+      h.quantity += Number(t.quantity);
+      h.cost += Number(t.quantity) * Number(t.price);
+    }else{
       const averageCost = h.quantity > 0
-        ? h.cost / h.quantity
-        : 0;
+        ? h.cost / h.quantity : 0;
 
-      h.quantity -= t.quantity;
-      h.cost -= t.quantity * averageCost;
+      h.quantity -= Number(t.quantity);
+      h.cost -= Number(t.quantity) * averageCost;
     }
 
-    h.currentPrice = t.currentPrice;
-  });
+    h.currentPrice = Number(t.currentPrice);
+  }
 
-  return Object.values(holdings).filter(h => h.quantity > 0.0000001);
+  return Object.values(holdings)
+    .filter(h => h.quantity > 0.0000001);
 }
 
-function render() {
+// RENDER DASHBOARD
+
+function render(){
+
   const holdings = getHoldings();
 
-  const invested = holdings.reduce((sum, h) => sum + h.cost, 0);
+  const invested = holdings.reduce(
+    (sum,h) => sum + h.cost,0
+  );
 
   const value = holdings.reduce(
-    (sum, h) => sum + h.quantity * h.currentPrice, 0
+    (sum,h) => sum + h.quantity * h.currentPrice,0
   );
 
   const profit = value - invested;
 
-  document.getElementById("invested").textContent = money(invested);
-  document.getElementById("value").textContent = money(value);
+  $("invested").textContent = money(invested);
+  $("value").textContent = money(value);
+  $("profit").textContent = money(profit);
+  $("profit").className = profit >= 0 ? "green" : "red";
+  $("count").textContent = holdings.length;
 
-  const profitElement = document.getElementById("profit");
-  profitElement.textContent = money(profit);
-  profitElement.className = profit >= 0 ? "green" : "red";
+  $("holdings").replaceChildren();
 
-  document.getElementById("count").textContent = holdings.length;
+  holdings.forEach(h => {
 
-  document.getElementById("holdings").innerHTML =
-    holdings.length ? holdings.map(h => {
-      const average = h.cost / h.quantity;
-      const marketValue = h.quantity * h.currentPrice;
-      const pnl = marketValue - h.cost;
+    const marketValue = h.quantity * h.currentPrice;
+    const pnl = marketValue - h.cost;
 
-      return `
-        <tr>
-          <td>${escapeHTML(h.company)}</td>
-          <td>${escapeHTML(h.symbol)}</td>
-          <td>${h.quantity}</td>
-          <td>${money(average)}</td>
-          <td>${money(h.currentPrice)}</td>
-          <td>${money(marketValue)}</td>
-          <td class="${pnl >= 0 ? "green" : "red"}">${money(pnl)}</td>
-        </tr>
-      `;
-    }).join("") :
-    '<tr><td colspan="7" class="empty">No investments yet.</td></tr>';
+    const tr = document.createElement("tr");
 
-  document.getElementById("history").innerHTML =
-    transactions.length ? transactions.map((t, i) => `
-      <tr>
-        <td>${escapeHTML(t.date)}</td>
-        <td class="${t.type === "BUY" ? "green" : "red"}">${t.type}</td>
-        <td>${escapeHTML(t.company)}</td>
-        <td>${t.quantity}</td>
-        <td>${money(t.price)}</td>
-        <td>${money(t.quantity * t.price)}</td>
-        <td><button class="delete" onclick="deleteTransaction(${i})">Delete</button></td>
-      </tr>
-    `).join("") :
-    '<tr><td colspan="7" class="empty">No transactions yet.</td></tr>';
-}
+    [
+      h.company,
+      h.symbol,
+      h.quantity,
+      money(h.cost / h.quantity),
+      money(h.currentPrice),
+      money(marketValue),
+      money(pnl)
+    ].forEach((value,index) => {
 
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
-}
+      const td = document.createElement("td");
+      td.textContent = value;
 
-document.getElementById("transactionForm")
-.addEventListener("submit", function(event) {
-  event.preventDefault();
+      if(index === 6){
+        td.className = pnl >= 0 ? "green" : "red";
+      }
 
-  const type = document.getElementById("type").value;
-  const company = document.getElementById("company").value.trim();
-  const symbol = document.getElementById("symbol").value.trim().toUpperCase();
-  const quantity = Number(document.getElementById("quantity").value);
-  const price = Number(document.getElementById("price").value);
-  const currentPrice = Number(document.getElementById("currentPrice").value);
-  const date = document.getElementById("date").value;
+      tr.appendChild(td);
+    });
 
-  if (!company || !symbol || !date ||
-      !Number.isFinite(quantity) || quantity <= 0 ||
-      !Number.isFinite(price) || price <= 0 ||
-      !Number.isFinite(currentPrice) || currentPrice <= 0) {
-    alert("Please enter valid transaction details.");
-    return;
-  }
-
-  const existing = getHoldings().find(h => h.symbol === symbol);
-
-  if (type === "SELL" &&
-      (!existing || quantity > existing.quantity + 0.0000001)) {
-    alert("You cannot sell more shares than you currently hold.");
-    return;
-  }
-
-  transactions.push({
-    type,
-    company,
-    symbol,
-    quantity,
-    price,
-    currentPrice,
-    date
+    $("holdings").appendChild(tr);
   });
 
-  save();
-  render();
-  this.reset();
+  if(!holdings.length){
+    $("holdings").innerHTML =
+      '<tr><td colspan="7">No investments yet.</td></tr>';
+  }
 
-  alert("Transaction saved successfully!");
-});
+  $("history").replaceChildren();
 
-function deleteTransaction(index) {
-  if (!confirm("Delete this transaction?")) return;
+  transactions.forEach(t => {
 
-  transactions.splice(index, 1);
-  save();
-  render();
+    const tr = document.createElement("tr");
+
+    const values = [
+      t.date,
+      t.type,
+      t.company,
+      t.quantity,
+      money(t.price),
+      money(Number(t.quantity) * Number(t.price))
+    ];
+
+    values.forEach((value,index) => {
+
+      const td = document.createElement("td");
+      td.textContent = value;
+
+      if(index === 1){
+        td.className = t.type === "BUY" ? "green" : "red";
+      }
+
+      tr.appendChild(td);
+    });
+
+    const action = document.createElement("td");
+    const button = document.createElement("button");
+
+    button.textContent = "Delete";
+    button.className = "danger";
+    button.onclick = () => removeTransaction(t.id);
+
+    action.appendChild(button);
+    tr.appendChild(action);
+
+    $("history").appendChild(tr);
+  });
+
+  if(!transactions.length){
+    $("history").innerHTML =
+      '<tr><td colspan="7">No transactions yet.</td></tr>';
+  }
 }
 
-document.getElementById("date").value =
-  new Date().toISOString().slice(0, 10);
+// SAVE TRANSACTION
 
-render();
+$("transactionForm").onsubmit = async event => {
+
+  event.preventDefault();
+
+  if(!currentUser) return;
+
+  const type = $("type").value;
+  const company = $("company").value.trim();
+  const symbol = $("symbol").value.trim().toUpperCase();
+  const quantity = Number($("quantity").value);
+  const price = Number($("price").value);
+  const currentPrice = Number($("currentPrice").value);
+  const date = $("date").value;
+
+  if(
+    !company || !symbol || !date ||
+    !Number.isFinite(quantity) || quantity <= 0 ||
+    !Number.isFinite(price) || price <= 0 ||
+    !Number.isFinite(currentPrice) || currentPrice <= 0
+  ){
+    message("dataMessage","Enter valid transaction details.");
+    return;
+  }
+
+  const existing = getHoldings().find(
+    h => h.symbol === symbol
+  );
+
+  if(type === "SELL" &&
+    (!existing || quantity > existing.quantity + 0.0000001)
+  ){
+    message("dataMessage","Insufficient shares to sell.");
+    return;
+  }
+
+  try{
+
+    await addDoc(transactionCollection(),{
+      type,
+      company,
+      symbol,
+      quantity,
+      price,
+      currentPrice,
+      date,
+      createdAt:serverTimestamp()
+    });
+
+    $("transactionForm").reset();
+
+    $("date").value = new Date().toLocaleDateString("en-CA");
+
+    message("dataMessage","Transaction saved successfully.");
+
+  }catch(error){
+    message("dataMessage","Save failed: " + error.message);
+  }
+};
+
+// DELETE TRANSACTION
+
+async function removeTransaction(id){
+
+  if(!confirm("Delete this transaction?")) return;
+
+  try{
+    await deleteDoc(
+      doc(db,"users",currentUser.uid,"transactions",id)
+    );
+    message("dataMessage","Transaction deleted.");
+  }catch(error){
+    message("dataMessage","Delete failed: " + error.message);
+  }
+}
+
+$("date").value = new Date().toLocaleDateString("en-CA");
+
 </script>
-
 </body>
 </html>
