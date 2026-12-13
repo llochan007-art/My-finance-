@@ -15,23 +15,56 @@ body input:focus, body select:focus { outline: none; border-color: var(--blue); 
 #bottomNav { display: none; }
 
 @media (max-width: 700px) {
+  html, body { max-width: 100%; overflow-x: hidden; }
   body nav#nav { display: none; }
-  body main { padding: 12px 14px 100px; }
+  body main { padding: 12px 14px 100px; min-width: 0; }
   body header { padding: 12px 14px; }
   body header h1 { font-size: 18px; }
   body #userEmail { display: none; }
   body header .row { gap: 6px; }
   body header .ghost { padding: 8px 10px; font-size: 13px; }
-  body .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  body .card { padding: 14px; }
+  body .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  body .card { padding: 14px; min-width: 0; }
   body .card .big { font-size: 20px; }
-  body .two { grid-template-columns: 1fr; }
-  body form { grid-template-columns: 1fr 1fr; }
+  body .two { grid-template-columns: minmax(0, 1fr); }
+  body form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   body form button.primary { grid-column: 1 / -1; }
+  body form input, body form select { width: 100%; min-width: 0; }
   body input, body select { font-size: 16px; min-height: 44px; }
   body td input { min-height: 36px; }
   body button.x { padding: 4px 8px; }
   body table th, body table td { padding: 8px 6px; }
+
+  /* Transactions as a compact list on phones */
+  #transactions thead { display: none; }
+  #transactions table, #transactions tbody { display: block; }
+  #txBody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 10px; row-gap: 2px; padding: 10px 0; border-top: 1px solid var(--border); align-items: center; }
+  #txBody td { border: none; padding: 0; white-space: nowrap; }
+  #txBody td:nth-child(2) { grid-column: 1; grid-row: 1; font-weight: 600; white-space: normal; }
+  #txBody td:nth-child(4) { grid-column: 2; grid-row: 1; font-weight: 600; text-align: right; }
+  #txBody td:nth-child(1) { grid-column: 1; grid-row: 2; font-size: 12px; color: var(--muted); }
+  #txBody td:nth-child(3) { grid-column: 2; grid-row: 2; font-size: 12px; color: var(--muted); text-align: right; }
+  #txBody td:nth-child(5) { grid-column: 3; grid-row: 1 / span 2; }
+  #txBody td[colspan] { grid-column: 1 / -1; grid-row: auto; font-size: 14px; }
+
+  /* Holdings as small cards on phones */
+  #investments thead { display: none; }
+  #investments table, #investments tbody { display: block; }
+  #invBody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; padding: 12px 0; border-top: 1px solid var(--border); position: relative; }
+  #invBody td { border: none; padding: 0; min-width: 0; }
+  #invBody td:nth-child(1) { grid-column: 1 / -1; font-weight: 600; padding-right: 36px; }
+  #invBody td:nth-child(7) { position: absolute; top: 10px; right: 0; }
+  #invBody td:nth-child(5) { grid-column: 1; }
+  #invBody td:nth-child(6) { grid-column: 2 / span 2; }
+  #invBody td:nth-child(n+2):nth-child(-n+6)::before { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 2px; }
+  #invBody td:nth-child(2)::before { content: 'Qty'; }
+  #invBody td:nth-child(3)::before { content: 'Buy price'; }
+  #invBody td:nth-child(4)::before { content: 'Current price'; }
+  #invBody td:nth-child(5)::before { content: 'Value'; }
+  #invBody td:nth-child(6)::before { content: 'Profit / loss'; }
+  #invBody td input { width: 100% !important; }
+  #invBody td[colspan] { grid-column: 1 / -1; padding-right: 0; }
+
   #bottomNav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; background: rgba(11,16,32,.92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--border); padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)); }
   #bottomNav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none; color: var(--muted); font-size: 11px; padding: 6px 0; cursor: pointer; }
   #bottomNav button span { font-size: 20px; line-height: 1; }
