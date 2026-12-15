@@ -1,87 +1,169 @@
-const PROJECT_ID = 'my-finance-a73ea';
-const ALLOWED_ORIGIN = 'https://llochan007-art.github.io';
-const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
-const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+// ai.js: assistant tab that uses a shared key through a Cloudflare Worker
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 
-let keyCache = { keys: null, at: 0 };
-const hits = new Map();
+const WORKER_URL = 'https://finance-ai.llochan007.workers.dev';
 
-const cors = {
-  'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
-  'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Vary': 'Origin'
+const firebaseConfig = {
+  apiKey: 'AIzaSyBah1BRqBSiFps1qTI6aiSifflnvfN7UMc',
+  authDomain: 'my-finance-a73ea.firebaseapp.com',
+  projectId: 'my-finance-a73ea',
+  storageBucket: 'my-finance-a73ea.firebasestorage.app',
+  messagingSenderId: '2538412107',
+  appId: '1:2538412107:web:061f0d8817888cb191d5ce'
 };
-const reply = (obj, status = 200) => new Response(JSON.stringify(obj), {
-  status,
-  headers: Object.assign({ 'Content-Type': 'application/json' }, cors)
-});
-const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const auth = getAuth(initializeApp(firebaseConfig));
 
-// Checks that the token was really issued by Firebase for your project
-async function verify(token) {
-  const parts = token.split('.');
-  if (parts.length !== 3) throw new Error('bad token');
-  const header = JSON.parse(new TextDecoder().decode(b64(parts[0])));
-  const payload = JSON.parse(new TextDecoder().decode(b64(parts[1])));
-  const now = Math.floor(Date.now() / 1000);
-  if (header.alg !== 'RS256') throw new Error('bad algorithm');
-  if (payload.aud !== PROJECT_ID || payload.iss !== 'https://securetoken.google.com/' + PROJECT_ID) throw new Error('wrong project');
-  if (!payload.sub || payload.exp < now || payload.iat > now + 60) throw new Error('expired');
-  if (!keyCache.keys || now - keyCache.at > 3600) {
-    const res = await fetch(JWKS_URL);
-    keyCache = { keys: (await res.json()).keys, at: now };
-  }
-  const jwk = keyCache.keys.find(k => k.kid === header.kid);
-  if (!jwk) throw new Error('unknown key');
-  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64(parts[2]), new TextEncoder().encode(parts[0] + '.' + parts[1]));
-  if (!ok) throw new Error('bad signature');
-  return payload;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const store = {
+  get: (k, d = '') => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+let history = [];
+let busy = false;
+
+// ---------- Page parts ----------
+const css = document.createElement('style');
+css.textContent = `
+  .chat { display: flex; flex-direction: column; gap: 10px; max-height: 55vh; overflow-y: auto; margin-bottom: 12px; }
+  .msg { padding: 10px 14px; border-radius: 14px; max-width: 88%; line-height: 1.5; font-size: 14px; }
+  .msg.me { align-self: flex-end; background: linear-gradient(135deg, var(--blue), #8a5bff); color: #fff; }
+  .msg.ai { align-self: flex-start; background: rgba(255,255,255,.08); border: 1px solid var(--border); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chips button { font-size: 13px; padding: 7px 12px; border-radius: 99px; background: var(--glass); border: 1px solid var(--border); color: var(--text); cursor: pointer; }
+  .askrow { display: flex; gap: 8px; }
+  .askrow input { flex: 1; min-width: 0; }
+  .note { color: var(--muted); font-size: 12px; margin: 10px 0 0; line-height: 1.5; }
+`;
+document.head.appendChild(css);
+
+const sec = document.createElement('section');
+sec.id = 'assistant';
+sec.className = 'tab';
+sec.innerHTML = `
+  <div class='card'>
+    <h2>Ask about your money</h2>
+    <div class='chips' id='chips'>
+      <button>Where did I overspend this month?</button>
+      <button>Summarize my last 3 months</button>
+      <button>How can I save more?</button>
+      <button>How are my investments doing?</button>
+    </div>
+    <div class='chat' id='chat'></div>
+    <div class='askrow'>
+      <input type='text' id='askBox' placeholder='Ask a question...'>
+      <button class='primary' id='askBtn' style='padding:0 18px'>Send</button>
+    </div>
+    <label class='note' style='display:flex;gap:8px;align-items:center'>
+      <input type='checkbox' id='aiNotes' style='width:auto;min-height:0'> Also share my transaction descriptions (more detail, less private)
+    </label>
+    <p class='note'>Your questions and a summary of your finances are sent to Google Gemini to write the answers. AI answers can be wrong, and this is not professional financial advice.</p>
+  </div>`;
+document.querySelector('main').appendChild(sec);
+
+$('nav').insertAdjacentHTML('beforeend', `<button data-tab='assistant'>Assistant</button>`);
+const bottom = $('bottomNav');
+if (bottom) bottom.insertAdjacentHTML('beforeend', `<button data-go='assistant'><span>\u2726</span>Ask</button>`);
+
+$('aiNotes').checked = store.get('fdp-gemini-notes') === '1';
+$('aiNotes').addEventListener('change', e => store.set('fdp-gemini-notes', e.target.checked ? '1' : '0'));
+
+// ---------- Chat ----------
+function fmt(text) {
+  return esc(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/^[*-] /gm, '\u2022 ').replace(/\n/g, '<br>');
+}
+function addMsg(who, text) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + who;
+  div.innerHTML = who === 'ai' ? fmt(text) : esc(text);
+  $('chat').appendChild(div);
+  $('chat').scrollTop = $('chat').scrollHeight;
+  return div;
+}
+addMsg('ai', 'Hi! Ask me about your spending, budgets or investments.');
+
+// A short summary of your data, sent with each question
+function buildSummary(includeNotes) {
+  const d = window.fdp.data();
+  const now = new Date();
+  const ymOf = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+  const months = [];
+  for (let i = 2; i >= 0; i--) months.push(ymOf(new Date(now.getFullYear(), now.getMonth() - i, 1)));
+  const perMonth = {};
+  months.forEach(m => {
+    const list = d.tx.filter(t => t.date.startsWith(m));
+    const byCat = {};
+    list.filter(t => t.type === 'expense').forEach(t => { byCat[t.category] = (byCat[t.category] || 0) + t.amount; });
+    perMonth[m] = {
+      income: list.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0),
+      expenses: list.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0),
+      expensesByCategory: byCat
+    };
+  });
+  const holdings = d.inv.map(i => ({
+    name: i.name, type: i.type, quantity: i.qty, buyPrice: i.buy, currentPrice: i.now,
+    profitLoss: Math.round((i.now - i.buy) * i.qty)
+  }));
+  const recent = d.tx.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 25)
+    .map(t => Object.assign({ date: t.date, type: t.type, category: t.category, amount: t.amount }, includeNotes ? { note: t.desc } : {}));
+  return JSON.stringify({
+    today: ymOf(now) + '-' + String(now.getDate()).padStart(2, '0'),
+    currency: 'INR (Indian rupees)',
+    currentMonth: ymOf(now),
+    months: perMonth,
+    monthlyBudgets: d.budgets,
+    investments: holdings,
+    recentTransactions: recent
+  });
 }
 
-// At most 10 questions a minute for each person
-function tooFast(uid) {
-  const now = Date.now();
-  const list = (hits.get(uid) || []).filter(t => now - t < 60000);
-  list.push(now);
-  hits.set(uid, list);
-  return list.length > 10;
+async function askAI(question) {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Please log in first.');
+  if (!window.fdp || !window.fdp.ready()) throw new Error('Your data is still loading. Try again in a moment.');
+
+  const system = 'You are a friendly personal finance assistant inside a budgeting website. ' +
+    'Use only the JSON data below. If the data does not answer the question, say so. ' +
+    'Amounts are in Indian rupees. Keep answers short, specific and in simple language, with numbers from the data. ' +
+    'You are not a licensed financial advisor, so keep investment comments general.\n\nDATA:\n' +
+    buildSummary(store.get('fdp-gemini-notes') === '1');
+
+  history.push({ role: 'user', parts: [{ text: question }] });
+  const token = await user.getIdToken();
+  const res = await fetch(WORKER_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: history.slice(-8) })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    history.pop();
+    throw new Error(data.error || 'The assistant is not available right now.');
+  }
+  const answer = data.answer || 'I could not write an answer. Try asking in a different way.';
+  history.push({ role: 'model', parts: [{ text: answer }] });
+  return answer;
 }
 
-export default {
-  async fetch(request, env) {
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-    if (request.method !== 'POST') return reply({ error: 'Use POST.' }, 405);
-    if (request.headers.get('Origin') !== ALLOWED_ORIGIN) return reply({ error: 'Not allowed.' }, 403);
-
-    let user;
-    try {
-      user = await verify((request.headers.get('Authorization') || '').replace(/^Bearer /, ''));
-    } catch (e) {
-      return reply({ error: 'Please log in again.' }, 401);
-    }
-    if (tooFast(user.sub)) return reply({ error: 'Too many questions. Wait a minute and try again.' }, 429);
-
-    let body;
-    try { body = await request.json(); } catch (e) { return reply({ error: 'Bad request.' }, 400); }
-    if (JSON.stringify(body).length > 40000 || !Array.isArray(body.contents)) return reply({ error: 'That question is too long.' }, 413);
-    const payload = { systemInstruction: body.systemInstruction, contents: body.contents };
-
-    for (const model of MODELS) {
-      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok) {
-        const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
-        return reply({ answer: parts.map(p => p.text || '').join('') });
-      }
-      console.log(model, res.status, JSON.stringify(data.error || {}));
-      if (res.status === 429) return reply({ error: 'The free AI limit is used up for now. Try again later.' }, 429);
-    }
-    return reply({ error: 'The assistant is not available right now.' }, 502);
+async function send(text) {
+  const q = (text || '').trim();
+  if (!q || busy) return;
+  busy = true;
+  $('askBtn').disabled = true;
+  addMsg('me', q);
+  $('askBox').value = '';
+  const wait = addMsg('ai', 'Thinking...');
+  try {
+    wait.innerHTML = fmt(await askAI(q));
+  } catch (err) {
+    wait.innerHTML = esc(err.message);
   }
-};
+  busy = false;
+  $('askBtn').disabled = false;
+  $('chat').scrollTop = $('chat').scrollHeight;
+}
+
+$('askBtn').addEventListener('click', () => send($('askBox').value));
+$('askBox').addEventListener('keydown', e => { if (e.key === 'Enter') send($('askBox').value); });
+$('chips').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') send(e.target.textContent); });
