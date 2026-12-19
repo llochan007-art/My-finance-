@@ -19,6 +19,7 @@ const CATS = ['Food', 'Transport', 'Rent', 'Shopping', 'Bills', 'Education', 'He
 const $ = id => document.getElementById(id);
 const money = n => '\u20b9' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const escAttr = s => esc(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const ym = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 const newId = () => Date.now() + Math.floor(Math.random() * 1000);
 
@@ -98,15 +99,15 @@ function renderGoals() {
       if (end < new Date()) note += ' - deadline passed';
       else {
         const months = Math.max(1, Math.ceil((end - new Date()) / (30.44 * 86400000)));
-        note += ' - about ' + money(left / months) + ' a month until ' + g.date;
+        note += ' - about ' + money(left / months) + ' a month until ' + esc(g.date);
       }
     }
     return `<div class='goal'>` +
       `<div class='top'><strong>${esc(g.name)}</strong><span>${money(g.saved)} of ${money(g.target)}</span></div>` +
       `<div class='bar'><div style='width:${pct}%'></div></div>` +
       `<div class='meta'>${Math.round(pct)}% - ${note}</div>` +
-      `<div class='add'><input type='number' min='0' step='any' placeholder='Add money' data-gadd='${g.id}'>` +
-      `<button class='ghost' data-gbtn='${g.id}'>Add</button><button class='x' data-gdel='${g.id}'>&times;</button></div></div>`;
+      `<div class='add'><input type='number' min='0' step='any' placeholder='Add money' data-gadd='${escAttr(g.id)}'>` +
+      `<button class='ghost' data-gbtn='${escAttr(g.id)}'>Add</button><button class='x' data-gdel='${escAttr(g.id)}'>&times;</button></div></div>`;
   }).join('') : `<p style='color:var(--muted)'>No goals yet. Add your first one.</p>`;
 }
 
@@ -114,10 +115,10 @@ function renderBills() {
   const month = ym(new Date());
   $('billTotal').textContent = money(extras.bills.reduce((s, b) => s + b.amount, 0));
   $('billList').innerHTML = extras.bills.length ? extras.bills.map(b =>
-    `<div class='bill'><div><strong>${esc(b.name)}</strong><br><small>${esc(b.category)} - day ${b.day} each month</small></div>` +
+    `<div class='bill'><div><strong>${esc(b.name)}</strong><br><small>${esc(b.category)} - day ${Number(b.day)} each month</small></div>` +
     `<div style='text-align:right'>${money(b.amount)}<br>` +
     `<span class='chip ${b.last === month ? 'done' : ''}'>${b.last === month ? 'Done this month' : 'Coming up'}</span> ` +
-    `<button class='x' data-billdel='${b.id}'>&times;</button></div></div>`
+    `<button class='x' data-billdel='${escAttr(b.id)}'>&times;</button></div></div>`
   ).join('') : `<p style='color:var(--muted)'>No recurring bills yet.</p>`;
 }
 
@@ -139,8 +140,8 @@ $('goalForm').addEventListener('submit', e => {
 $('goalList').addEventListener('click', e => {
   const add = e.target.dataset.gbtn, del = e.target.dataset.gdel;
   if (add) {
-    const input = document.querySelector(`[data-gadd='${add}']`);
-    const amount = parseFloat(input.value);
+    const input = Array.from(document.querySelectorAll('[data-gadd]')).find(el => el.dataset.gadd === add);
+    const amount = input ? parseFloat(input.value) : NaN;
     const goal = extras.goals.find(g => String(g.id) === add);
     if (goal && amount > 0) { goal.saved += amount; saveExtras(); render(); }
   }

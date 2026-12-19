@@ -252,14 +252,12 @@ import {
   deleteDoc,
   doc,
   onSnapshot,
-  query,
-  orderBy,
   serverTimestamp
 }
 from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 // FIREBASE CONFIGURATION
-// Replace these placeholders with your own Firebase config.
+// This page uses the web app registration configured for the same Firebase project.
 
 const firebaseConfig = {
   apiKey: "AIzaSyBah1BRqBSiFps1qTI6aiSifflnvfN7UMc",
@@ -373,22 +371,28 @@ function transactionCollection(){
 
 // LOAD TRANSACTIONS
 
+function sortTransactions(items){
+  return items.sort((a,b) => {
+    const dateOrder = String(a.date || "").localeCompare(String(b.date || ""));
+    if(dateOrder) return dateOrder;
+    const aTime = a.createdAt && typeof a.createdAt.toMillis === "function" ? a.createdAt.toMillis() : 0;
+    const bTime = b.createdAt && typeof b.createdAt.toMillis === "function" ? b.createdAt.toMillis() : 0;
+    if(aTime !== bTime) return aTime - bTime;
+    return String(a.id || "").localeCompare(String(b.id || ""));
+  });
+}
+
 function loadTransactions(){
-
-  const q = query(
-    transactionCollection(),
-    orderBy("createdAt","asc")
-  );
-
-  unsubscribeTransactions = onSnapshot(q,snapshot => {
-
-    transactions = snapshot.docs.map(item => ({
+  unsubscribeTransactions = onSnapshot(transactionCollection(),snapshot => {
+    transactions = sortTransactions(snapshot.docs.map(item => ({
       id:item.id,
       ...item.data()
-    }));
+    })));
 
     render();
-    message("dataMessage","Portfolio synchronized.");
+    message("dataMessage",hasInvalidSale()
+      ? "Warning: A SELL record exceeds the shares available on its transaction date. Review your transaction history."
+      : "Portfolio synchronized.");
 
   },error => {
     message("dataMessage","Database error: " + error.message);
@@ -397,42 +401,71 @@ function loadTransactions(){
 
 // CALCULATE HOLDINGS
 
-function getHoldings(){
-
+function getHoldings(asOfDate = ""){
   const holdings = {};
 
   for(const t of transactions){
+    if(asOfDate && t.date && t.date > asOfDate) continue;
 
-    const symbol = String(t.symbol).toUpperCase();
+    const symbol = String(t.symbol || "").trim().toUpperCase();
+    const quantity = Number(t.quantity);
+    const price = Number(t.price);
+    const currentPrice = Number(t.currentPrice);
+    const type = String(t.type || "").toUpperCase();
+
+    if(!symbol || !Number.isFinite(quantity) || quantity <= 0 ||
+       !Number.isFinite(price) || price < 0) continue;
 
     if(!holdings[symbol]){
       holdings[symbol] = {
-        company:t.company,
+        company:t.company || symbol,
         symbol,
         quantity:0,
         cost:0,
-        currentPrice:Number(t.currentPrice)
+        currentPrice:0
       };
     }
 
     const h = holdings[symbol];
 
-    if(t.type === "BUY"){
-      h.quantity += Number(t.quantity);
-      h.cost += Number(t.quantity) * Number(t.price);
-    }else{
-      const averageCost = h.quantity > 0
-        ? h.cost / h.quantity : 0;
-
-      h.quantity -= Number(t.quantity);
-      h.cost -= Number(t.quantity) * averageCost;
+    if(type === "BUY"){
+      h.quantity += quantity;
+      h.cost += quantity * price;
+    }else if(type === "SELL"){
+      if(h.quantity <= 0 || quantity > h.quantity + 0.0000001) continue;
+      const averageCost = h.cost / h.quantity;
+      h.quantity -= quantity;
+      h.cost -= quantity * averageCost;
+      if(Math.abs(h.quantity) < 0.0000001) {
+        h.quantity = 0;
+        h.cost = 0;
+      }
     }
 
-    h.currentPrice = Number(t.currentPrice);
+    if(Number.isFinite(currentPrice) && currentPrice > 0){
+      h.currentPrice = currentPrice;
+    }
   }
 
   return Object.values(holdings)
     .filter(h => h.quantity > 0.0000001);
+}
+
+function hasInvalidSale(){
+  const quantities = {};
+  for(const t of transactions){
+    const symbol = String(t.symbol || "").trim().toUpperCase();
+    const quantity = Number(t.quantity);
+    if(!symbol || !Number.isFinite(quantity) || quantity <= 0) continue;
+    if(String(t.type || "").toUpperCase() === "BUY"){
+      quantities[symbol] = (quantities[symbol] || 0) + quantity;
+    }else if(String(t.type || "").toUpperCase() === "SELL"){
+      const available = quantities[symbol] || 0;
+      if(quantity > available + 0.0000001) return true;
+      quantities[symbol] = available - quantity;
+    }
+  }
+  return false;
 }
 
 // RENDER DASHBOARD
@@ -566,7 +599,7 @@ $("transactionForm").onsubmit = async event => {
     return;
   }
 
-  const existing = getHoldings().find(
+  const existing = getHoldings(date).find(
     h => h.symbol === symbol
   );
 
