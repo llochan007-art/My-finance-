@@ -1,5 +1,5 @@
 // goals.js: savings goals and recurring bills
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { initializeApp, getApp, getApps } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
@@ -11,7 +11,7 @@ const firebaseConfig = {
   messagingSenderId: '2538412107',
   appId: '1:2538412107:web:061f0d8817888cb191d5ce'
 };
-const fbApp = initializeApp(firebaseConfig);
+const fbApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(fbApp);
 const fs = getFirestore(fbApp);
 

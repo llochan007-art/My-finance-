@@ -1,5 +1,5 @@
 // ai.js: assistant tab that uses a shared key through a Cloudflare Worker
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { initializeApp, getApp, getApps } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 
 const WORKER_URL = 'https://finance-ai.llochan007.workers.dev';
@@ -12,7 +12,8 @@ const firebaseConfig = {
   messagingSenderId: '2538412107',
   appId: '1:2538412107:web:061f0d8817888cb191d5ce'
 };
-const auth = getAuth(initializeApp(firebaseConfig));
+const fbApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
