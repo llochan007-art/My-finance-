@@ -390,7 +390,9 @@ function loadTransactions(){
     })));
 
     render();
-    message("dataMessage","Portfolio synchronized.");
+    message("dataMessage",hasInvalidSale()
+      ? "Warning: A SELL record exceeds the shares available on its transaction date. Review your transaction history."
+      : "Portfolio synchronized.");
 
   },error => {
     message("dataMessage","Database error: " + error.message);
@@ -429,7 +431,8 @@ function getHoldings(asOfDate = ""){
     if(type === "BUY"){
       h.quantity += quantity;
       h.cost += quantity * price;
-    }else if(type === "SELL" && h.quantity > 0){
+    }else if(type === "SELL"){
+      if(h.quantity <= 0 || quantity > h.quantity + 0.0000001) continue;
       const averageCost = h.cost / h.quantity;
       h.quantity -= quantity;
       h.cost -= quantity * averageCost;
@@ -446,6 +449,23 @@ function getHoldings(asOfDate = ""){
 
   return Object.values(holdings)
     .filter(h => h.quantity > 0.0000001);
+}
+
+function hasInvalidSale(){
+  const quantities = {};
+  for(const t of transactions){
+    const symbol = String(t.symbol || "").trim().toUpperCase();
+    const quantity = Number(t.quantity);
+    if(!symbol || !Number.isFinite(quantity) || quantity <= 0) continue;
+    if(String(t.type || "").toUpperCase() === "BUY"){
+      quantities[symbol] = (quantities[symbol] || 0) + quantity;
+    }else if(String(t.type || "").toUpperCase() === "SELL"){
+      const available = quantities[symbol] || 0;
+      if(quantity > available + 0.0000001) return true;
+      quantities[symbol] = available - quantity;
+    }
+  }
+  return false;
 }
 
 // RENDER DASHBOARD
