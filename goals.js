@@ -25,9 +25,17 @@ const newId = () => Date.now() + Math.floor(Math.random() * 1000);
 let extras = { goals: [], bills: [] };
 let ref = null, loaded = false;
 
+let saveQueue = Promise.resolve();
+
 function saveExtras() {
   if (!ref || !loaded) return;
-  setDoc(ref, extras).catch(() => alert('Could not save. Check your internet connection.'));
+  const target = ref;
+  const snapshot = JSON.parse(JSON.stringify(extras));
+  saveQueue = saveQueue.catch(() => {}).then(() =>
+    setDoc(target, snapshot)
+  ).catch(() => {
+    alert('Could not save. Check your internet connection.');
+  });
 }
 
 // ---------- Page parts ----------

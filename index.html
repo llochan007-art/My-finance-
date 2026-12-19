@@ -181,9 +181,17 @@ const ym = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'
 const ymd = d => ym(d) + '-' + String(d.getDate()).padStart(2, '0');
 
 // Saves to the cloud, only after the data has loaded safely
+let saveQueue = Promise.resolve();
+
 function save() {
   if (!uid || !loaded) return;
-  setDoc(doc(fs, 'users', uid), db).catch(() => alert('Could not save your changes. Check your internet connection.'));
+  const userId = uid;
+  const snapshot = JSON.parse(JSON.stringify(db));
+  saveQueue = saveQueue.catch(() => {}).then(() =>
+    setDoc(doc(fs, 'users', userId), snapshot)
+  ).catch(() => {
+    alert('Could not save your changes. Check your internet connection.');
+  });
 }
 
 // Entries saved in this browser by the older versions
