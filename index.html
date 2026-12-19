@@ -190,7 +190,11 @@ function save() {
 function localData() {
   try {
     const saved = JSON.parse(localStorage.getItem('finance-dashboard-pro'));
-    if (saved) return { tx: saved.tx || [], budgets: saved.budgets || {}, inv: saved.inv || [] };
+    if (saved && typeof saved === 'object') return {
+      tx: Array.isArray(saved.tx) ? saved.tx : [],
+      budgets: saved.budgets && typeof saved.budgets === 'object' && !Array.isArray(saved.budgets) ? saved.budgets : {},
+      inv: Array.isArray(saved.inv) ? saved.inv : []
+    };
     const old = JSON.parse(localStorage.getItem('finance-tracker-data'));
     if (Array.isArray(old)) return { tx: old, budgets: {}, inv: [] };
   } catch (e) {}
@@ -284,11 +288,15 @@ onAuthStateChanged(auth, async user => {
     const snap = await getDoc(doc(fs, 'users', uid));
     if (snap.exists()) {
       const d = snap.data();
-      db = { tx: d.tx || [], budgets: d.budgets || {}, inv: d.inv || [] };
+      db = {
+        tx: Array.isArray(d.tx) ? d.tx : [],
+        budgets: d.budgets && typeof d.budgets === 'object' && !Array.isArray(d.budgets) ? d.budgets : {},
+        inv: Array.isArray(d.inv) ? d.inv : []
+      };
     } else {
       const local = localData();
       db = { tx: [], budgets: {}, inv: [] };
-      if (local && (local.tx.length || local.inv.length) && confirm('Copy the entries saved in this browser into your new account?')) db = local;
+      if (local && (local.tx.length || local.inv.length || Object.keys(local.budgets).length) && confirm('Copy the entries saved in this browser into your new account?')) db = local;
       await setDoc(doc(fs, 'users', uid), db);
     }
     loaded = true;
@@ -317,10 +325,10 @@ function draw(id, config) {
 
 function monthTx() {
   const m = $('month').value;
-  return db.tx.filter(t => !m || t.date.startsWith(m));
+  return db.tx.filter(t => !m || String(t.date || '').startsWith(m));
 }
 function sum(list, type) {
-  return list.filter(t => t.type === type).reduce((s, t) => s + t.amount, 0);
+  return list.filter(t => t.type === type).reduce((s, t) => s + Number(t.amount || 0), 0);
 }
 function invTotals() {
   let invested = 0, value = 0;
@@ -432,7 +440,14 @@ $('month').addEventListener('change', render);
 
 $('txForm').addEventListener('submit', e => {
   e.preventDefault();
-  db.tx.push({ id: uidn(), date: $('txDate').value, desc: $('txDesc').value, amount: parseFloat($('txAmount').value), type: $('txType').value, category: $('txCat').value });
+  const date = $('txDate').value;
+  const desc = $('txDesc').value.trim();
+  const amount = Number($('txAmount').value);
+  if (!date || !desc || !Number.isFinite(amount) || amount <= 0) {
+    alert('Enter a date, description and an amount greater than zero.');
+    return;
+  }
+  db.tx.push({ id: uidn(), date, desc, amount, type: $('txType').value, category: $('txCat').value });
   save();
   $('txDesc').value = ''; $('txAmount').value = '';
   render();
@@ -446,7 +461,12 @@ $('txBody').addEventListener('click', e => {
 
 $('budgetForm').addEventListener('submit', e => {
   e.preventDefault();
-  db.budgets[$('bCat').value] = parseFloat($('bLimit').value);
+  const limit = Number($('bLimit').value);
+  if (!Number.isFinite(limit) || limit <= 0) {
+    alert('Enter a monthly budget greater than zero.');
+    return;
+  }
+  db.budgets[$('bCat').value] = limit;
   save();
   $('bLimit').value = '';
   render();
@@ -460,7 +480,13 @@ $('budgetList').addEventListener('click', e => {
 
 $('invForm').addEventListener('submit', e => {
   e.preventDefault();
-  db.inv.push({ id: uidn(), name: $('iName').value, type: $('iType').value, qty: parseFloat($('iQty').value), buy: parseFloat($('iBuy').value), now: parseFloat($('iNow').value) });
+  const name = $('iName').value.trim();
+  const qty = Number($('iQty').value), buy = Number($('iBuy').value), now = Number($('iNow').value);
+  if (!name || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(buy) || buy <= 0 || !Number.isFinite(now) || now <= 0) {
+    alert('Enter a name and quantities and prices greater than zero.');
+    return;
+  }
+  db.inv.push({ id: uidn(), name, type: $('iType').value, qty, buy, now });
   save();
   e.target.reset();
   render();
@@ -486,23 +512,57 @@ $('exportBtn').addEventListener('click', () => {
   a.click();
 });
 
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"' && cell.length === 0) {
+      quoted = true;
+    } else if (ch === ',') {
+      row.push(cell.trim()); cell = '';
+    } else if (ch === '\n') {
+      row.push(cell.trim());
+      if (row.some(value => value !== '')) rows.push(row);
+      row = []; cell = '';
+    } else if (ch !== '\r') {
+      cell += ch;
+    }
+  }
+  if (quoted) throw new Error('CSV has an unclosed quoted field.');
+  row.push(cell.trim());
+  if (row.some(value => value !== '')) rows.push(row);
+  return rows;
+}
+
 function importCsv(text) {
-  const rows = text.trim().split(/\r?\n/).map(r => r.split(',').map(c => c.trim().replace(/^"|"$/g, '')));
+  const rows = parseCsvRows(text);
+  if (!rows.length) throw new Error('The CSV file is empty.');
   const head = rows.shift().map(h => h.toLowerCase());
   const col = name => head.indexOf(name);
+  const amountCol = col('amount'), dateCol = col('date');
+  const descCol = col('desc') >= 0 ? col('desc') : col('description');
+  if (amountCol < 0 || dateCol < 0) throw new Error('CSV needs date and amount columns.');
   let added = 0;
   rows.forEach(r => {
-    const amount = parseFloat(r[col('amount')]);
-    const date = r[col('date')];
-    if (!date || isNaN(amount)) return;
+    const amountText = String(r[amountCol] || '').replace(/,/g, '');
+    const amount = Number(amountText);
+    const date = String(r[dateCol] || '');
+    const typeText = String(r[col('type')] || '').toLowerCase();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(amount) || amount <= 0) return;
+    if (typeText && typeText !== 'income' && typeText !== 'expense') return;
     db.tx.push({
-      id: uidn(), date, desc: r[col('desc')] || 'Imported', amount: Math.abs(amount),
-      type: (r[col('type')] || '').toLowerCase() === 'income' ? 'income' : 'expense',
-      category: r[col('category')] || 'Other'
+      id: uidn(), date, desc: descCol >= 0 ? (r[descCol] || 'Imported') : 'Imported',
+      amount: Math.abs(amount), type: typeText || 'expense',
+      category: col('category') >= 0 ? (r[col('category')] || 'Other') : 'Other'
     });
     added++;
   });
-  alert(added + ' transactions imported.');
+  alert(added + ' transactions imported. Rows with invalid dates, types or amounts were skipped.');
 }
 
 $('importFile').addEventListener('change', e => {
@@ -516,9 +576,17 @@ $('importFile').addEventListener('change', e => {
       } else {
         if (!confirm('This replaces all the data in your account with the backup. Continue?')) return;
         const data = JSON.parse(reader.result);
-        db = Array.isArray(data)
-          ? { tx: data, budgets: {}, inv: [] }
-          : { tx: data.tx || [], budgets: data.budgets || {}, inv: data.inv || [] };
+        if (Array.isArray(data)) {
+          db = { tx: data, budgets: {}, inv: [] };
+        } else {
+          if (!data || typeof data !== 'object' ||
+              (data.tx !== undefined && !Array.isArray(data.tx)) ||
+              (data.inv !== undefined && !Array.isArray(data.inv)) ||
+              (data.budgets !== undefined && (!data.budgets || typeof data.budgets !== 'object' || Array.isArray(data.budgets)))) {
+            throw new Error('Invalid backup format.');
+          }
+          db = { tx: data.tx || [], budgets: data.budgets || {}, inv: data.inv || [] };
+        }
       }
       save(); render();
     } catch (err) {
