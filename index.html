@@ -177,6 +177,7 @@ let uid = null, loaded = false;
 const $ = id => document.getElementById(id);
 const money = n => '\u20b9' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const escAttr = s => esc(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const uidn = () => Date.now() + Math.floor(Math.random() * 1000);
 const ym = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 const ymd = d => ym(d) + '-' + String(d.getDate()).padStart(2, '0');
@@ -381,9 +382,9 @@ function renderOverview() {
 function renderTx() {
   const list = monthTx().sort((a, b) => b.date.localeCompare(a.date));
   $('txBody').innerHTML = list.length ? list.map(t =>
-    `<tr><td>${t.date}</td><td>${esc(t.desc)}</td><td>${esc(t.category)}</td>` +
+    `<tr><td>${esc(t.date)}</td><td>${esc(t.desc)}</td><td>${esc(t.category)}</td>` +
     `<td class='${t.type === 'income' ? 'pos' : 'neg'}'>${t.type === 'income' ? '+' : '-'}${money(t.amount)}</td>` +
-    `<td><button class='x' data-del='${t.id}'>&times;</button></td></tr>`
+    `<td><button class='x' data-del='${escAttr(t.id)}'>&times;</button></td></tr>`
   ).join('') : `<tr><td colspan='5' style='color:var(--muted)'>No transactions this month yet.</td></tr>`;
 }
 
@@ -395,7 +396,7 @@ function renderBudgets() {
     const s = spent[cat] || 0, over = s > limit, pct = Math.min(100, s / limit * 100);
     return `<div style='margin-bottom:16px'><div class='row' style='justify-content:space-between;margin:0'>` +
       `<strong>${esc(cat)}</strong><span class='${over ? 'neg' : ''}'>${money(s)} of ${money(limit)} ` +
-      `<button class='x' data-bdel='${cat}'>&times;</button></span></div>` +
+      `<button class='x' data-bdel='${escAttr(cat)}'>&times;</button></span></div>` +
       `<div class='bar'><div class='${over ? 'over' : ''}' style='width:${pct}%'></div></div></div>`;
   }).join('') : `<p style='color:var(--muted)'>No budgets yet. Add one above.</p>`;
 }
@@ -405,11 +406,11 @@ function renderInv() {
     const invested = i.qty * i.buy, value = i.qty * i.now, pl = value - invested;
     const pct = invested ? pl / invested * 100 : 0;
     return `<tr><td>${esc(i.name)}<br><small style='color:var(--muted)'>${esc(i.type)}</small></td>` +
-      `<td>${i.qty}</td><td>${money(i.buy)}</td>` +
-      `<td><input type='number' step='any' min='0' value='${i.now}' data-now='${i.id}' style='width:90px;padding:6px'></td>` +
+      `<td>${Number(i.qty).toLocaleString('en-IN', { maximumFractionDigits: 6 })}</td><td>${money(i.buy)}</td>` +
+      `<td><input type='number' step='any' min='0' value='${Number(i.now) || 0}' data-now='${escAttr(i.id)}' style='width:90px;padding:6px'></td>` +
       `<td>${money(value)}</td>` +
       `<td class='${pl >= 0 ? 'pos' : 'neg'}'>${pl >= 0 ? '+' : '-'}${money(Math.abs(pl))}<br><small>${pct.toFixed(1)}%</small></td>` +
-      `<td><button class='x' data-idel='${i.id}'>&times;</button></td></tr>`;
+      `<td><button class='x' data-idel='${escAttr(i.id)}'>&times;</button></td></tr>`;
   }).join('') : `<tr><td colspan='7' style='color:var(--muted)'>No investments yet. Add one above.</td></tr>`;
 
   const byType = {};
